@@ -4,6 +4,10 @@ An I2C bus carries transfers to peripherals, each a list of read and write
 messages sent as one transaction. Transfers block the caller and are
 serialized per bus.
 
+A bus may turn off between transfers, its supply and pins included. A
+transfer that blocks turns it on by itself; a user that queues transfers, or
+makes many in a row, holds it on with `pbl_i2c_get()` and `pbl_i2c_put()`.
+
 Consumers include `include/pbl/drivers/i2c.h`, which holds the bus, the
 `struct pbl_i2c_dev` they embed and the transfer calls. Bus drivers include
 `include/pbl/drivers/i2c/driver.h`, which adds the bus operations and state,

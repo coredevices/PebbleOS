@@ -169,10 +169,31 @@ struct pbl_i2c_dev {
 int pbl_i2c_transfer(const struct pbl_i2c_dev *dev, struct pbl_i2c_msg *msgs, uint8_t num_msgs);
 
 /**
+ * @brief Start using a bus.
+ *
+ * Turns on what the bus needs besides its controller, such as the supply of its pull-ups, and
+ * keeps it on until pbl_i2c_put(). Blocking transfers do it themselves; asynchronous ones cannot,
+ * so their caller does. Not callable from ISRs.
+ *
+ * @param bus Bus.
+ * @return 0, @c -ENODEV if the bus is not ready, or the error turning it on.
+ */
+int pbl_i2c_get(const struct pbl_i2c_bus *bus);
+
+/**
+ * @brief Stop using a bus.
+ *
+ * Not callable from ISRs.
+ *
+ * @param bus Bus, with a pbl_i2c_get() to balance.
+ */
+void pbl_i2c_put(const struct pbl_i2c_bus *bus);
+
+/**
  * @brief Queue an asynchronous transfer.
  *
- * Callable from any context, ISRs included. The callback reports the outcome, unless this call
- * fails.
+ * Callable from any context, ISRs included, between pbl_i2c_get() and pbl_i2c_put(). The callback
+ * reports the outcome, unless this call fails.
  *
  * @param xfer Transfer, with its device, messages and callback set.
  * @return 0 if queued, @c -ENODEV if the bus is not ready or @c -EINVAL for an invalid message

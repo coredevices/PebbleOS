@@ -8,6 +8,7 @@
 
 #include <pbl/device.h>
 #include <pbl/drivers/i2c.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/kernel/timer.h>
 
 /**
@@ -23,6 +24,8 @@
 
 /** @cond INTERNAL_HIDDEN */
 struct pbl_i2c_bus_state {
+  struct pbl_mutex lock;
+  uint32_t users;
   const struct pbl_i2c_bus *bus;
   struct pbl_timer timer;
   struct pbl_i2c_async *head;
@@ -35,13 +38,21 @@ struct pbl_i2c_bus_state {
 /**
  * @brief Bus driver operations.
  *
- * Called with interrupts locked, possibly from an ISR, so they must not block. The class layer
- * owns queueing, power and timeouts; the driver moves a transfer over the wire and reports its
- * outcome with pbl_i2c_bus_complete().
+ * Called with interrupts locked, possibly from an ISR, so they must not block, but for init, get
+ * and put. The class layer owns queueing, power and timeouts; the driver moves a transfer over the
+ * wire and reports its outcome with pbl_i2c_bus_complete().
  */
 struct pbl_i2c_bus_ops {
   /** Configure the controller, leaving it disabled. Returns 0 or a negative errno. */
   int (*init)(const struct pbl_i2c_bus *bus);
+  /**
+   * Optional. Turn on what the bus needs besides its controller, such as the supply of its
+   * pull-ups, for its first user. Called from a thread, and may block. Returns 0 or a negative
+   * errno.
+   */
+  int (*get)(const struct pbl_i2c_bus *bus);
+  /** With @c get. Turn it off, after the last user. */
+  void (*put)(const struct pbl_i2c_bus *bus);
   /** Power the controller up. */
   void (*enable)(const struct pbl_i2c_bus *bus);
   /** Power the controller down. */
