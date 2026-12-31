@@ -27,6 +27,9 @@
 #define ARM_SCB_CCR_IC               (1UL << 17)
 #define ARM_SCB_SHPR(exc)            (0xE000ED18UL + (exc) - 4U)
 #define ARM_SCB_SHCSR                0xE000ED24UL
+#define ARM_SCB_SHCSR_USGFAULTPENDED (1UL << 12)
+#define ARM_SCB_SHCSR_BUSFAULTPENDED (1UL << 14)
+#define ARM_SCB_SHCSR_SVCALLPENDED   (1UL << 15)
 #define ARM_SCB_SHCSR_MEMFAULTENA    (1UL << 16)
 #define ARM_SCB_SHCSR_BUSFAULTENA    (1UL << 17)
 #define ARM_SCB_SHCSR_USGFAULTENA    (1UL << 18)
