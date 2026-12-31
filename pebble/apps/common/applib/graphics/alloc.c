@@ -34,6 +34,6 @@ void graphics_free(void *ptr) {
 }
 
 void graphics_alloc_failed(size_t size) {
-  // Only a moddable app gets here: the allocator leaves its failed allocations to the caller
+  // Only an unprivileged app gets here: the allocator leaves its failed allocations to the caller
   pbl_heap_oom(app_state_get_heap(), size, (uintptr_t)PBL_RETURN_ADDRESS(0));
 }

@@ -9,6 +9,8 @@
 #include <string.h>
 
 #include <pbl/fs/fs.h>
+#include <pbl/pp/endpoint.h>
+#include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 #include <pbl/settings/settings.h>
@@ -312,6 +314,29 @@ PBL_TEST(moddable_syscalls, debugger_needs_app_logs) {
   app_log_is_bt_enabled_fake.return_val = true;
   pbl_test_assert(sys_moddable_debug_connect());
   pbl_test_assert(!sys_moddable_debug_is_readable());
+}
+
+PBL_TEST(moddable_syscalls, debugger_queue_is_bounded) {
+  extern const struct pbl_pp_endpoint PBL_PP__ENDPOINT_NAME(PBL_PP_ENDPOINT_XSBUG);
+  const struct pbl_pp_endpoint *endpoint = &PBL_PP__ENDPOINT_NAME(PBL_PP_ENDPOINT_XSBUG);
+  static const uint8_t MESSAGE[4] = {1, 2, 3, 4};
+  uint8_t buf[8];
+  pbl_pp_session_get_system_fake.return_val = (struct pbl_pp_session *)1;
+  app_log_is_bt_enabled_fake.return_val = true;
+
+  // Reading makes room again
+  pbl_test_assert(sys_moddable_debug_connect());
+  for (int i = 0; i < 4096; i++) {
+    endpoint->handler(nullptr, MESSAGE, sizeof(MESSAGE));
+    pbl_test_assert_eq(sys_moddable_debug_receive(buf, sizeof(buf)), sizeof(MESSAGE));
+  }
+
+  // 4 KB of payload, but far more with the header of each message
+  for (int i = 0; i < 1024; i++) {
+    endpoint->handler(nullptr, MESSAGE, sizeof(MESSAGE));
+  }
+  pbl_test_assert(!sys_moddable_debug_is_readable());
+  pbl_test_assert_eq(sys_moddable_debug_receive(buf, sizeof(buf)), -ENOTCONN);
 }
 
 PBL_TEST(moddable_syscalls, fatal_error_once) {
