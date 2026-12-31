@@ -58,7 +58,9 @@ bool alerts_should_notify_for_type(AlertType type) {
 }
 
 bool alerts_should_enable_backlight_for_type(AlertType type) {
-  if (!alerts_preferences_get_notification_backlight()) {
+  const bool enabled = type == AlertPhoneCall ? alerts_preferences_get_call_backlight()
+                                              : alerts_preferences_get_notification_backlight();
+  if (!enabled) {
     return false;
   }
 

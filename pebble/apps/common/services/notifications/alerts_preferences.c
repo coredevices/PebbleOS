@@ -111,6 +111,8 @@ static bool s_notification_vibe_delay =
 static bool s_notification_backlight =
     true; // true = enable backlight (default), false = disable backlight
 
+static bool s_call_backlight = true;
+
 #define PREF_KEY_NOTIF_RESPECT_PHONE_SILENCE "notifRespectPhoneSilence"
 static bool s_notification_respect_phone_silence = false;
 
@@ -469,6 +471,7 @@ static const AlertPreference s_synced_prefs[] = {
   PREF(PREF_KEY_NOTIF_DESIGN_STYLE, s_notification_alternative_design),
   PREF(PREF_KEY_NOTIF_VIBE_DELAY, s_notification_vibe_delay),
   PREF(PREF_KEY_NOTIF_BACKLIGHT, s_notification_backlight),
+  PREF(PREF_KEY_CALL_BACKLIGHT, s_call_backlight),
   PREF(PREF_KEY_NOTIF_RESPECT_PHONE_SILENCE, s_notification_respect_phone_silence),
   PREF(PREF_KEY_NOTIF_DISMISSAL_SYNC, s_notification_dismissal_sync),
   PREF(PREF_KEY_NOTIF_GROUPING_RANGE, s_notification_grouping_range),
@@ -500,6 +503,10 @@ static bool prv_read_pref(struct pbl_settings_file *file, const AlertPreference 
   if (pbl_settings_get(file, key, key_len, tmp, pref->size) != 0) {
     return false;
   }
+  if (pref->value == &s_call_backlight &&
+      (tmp[0] > 1 || pbl_settings_get_len(file, key, key_len) != pref->size)) {
+    return false;
+  }
   memcpy(pref->value, tmp, pref->size);
   return true;
 }
@@ -513,6 +520,7 @@ static void prv_restore_pref(struct pbl_settings_file *file, const AlertPreferen
 }
 
 void alerts_preferences_init(void) {
+  s_call_backlight = true;
   struct pbl_settings_file file = {};
   if (pbl_settings_open(&file, FILE_NAME, FILE_LEN) != 0) {
     return;
@@ -628,6 +636,15 @@ bool alerts_preferences_get_notification_backlight(void) {
 void alerts_preferences_set_notification_backlight(bool enable) {
   s_notification_backlight = enable;
   SET_PREF(PREF_KEY_NOTIF_BACKLIGHT, s_notification_backlight);
+}
+
+bool alerts_preferences_get_call_backlight(void) {
+  return s_call_backlight;
+}
+
+void alerts_preferences_set_call_backlight(bool enable) {
+  s_call_backlight = enable;
+  SET_PREF(PREF_KEY_CALL_BACKLIGHT, s_call_backlight);
 }
 
 bool alerts_preferences_get_notification_respect_phone_silence(void) {
