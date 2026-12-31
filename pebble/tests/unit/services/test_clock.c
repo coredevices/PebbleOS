@@ -37,6 +37,7 @@
 // Stubs
 ////////////////////////////////////
 #include <pbl/kernel/timezone.h>
+#include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
 #include <pebble/services/time.h>
@@ -227,7 +228,17 @@ void pbl_cron_handle_clock_change(int32_t utc_time_delta, int32_t gmt_offset_del
   s_cron_dst_changed = dst_changed;
 }
 
+static int s_num_ticks;
+static time_t s_tick_local_time;
+
+void tick_timer_notify(void) {
+  s_num_ticks++;
+  s_tick_local_time = pbl_tz_utc_to_local(pbl_realtime());
+}
+
 static void prv_reset_time_changes(void) {
+  s_num_ticks = 0;
+  s_tick_local_time = 0;
   s_num_time_changes = 0;
   s_launcher_panic_error = 0;
   s_num_alarm_clock_changes = 0;
@@ -2043,6 +2054,25 @@ PBL_TEST(clock, set_timezone_by_region_and_time) {
   clock_timezone_clear();
   pbl_test_assert(!clock_is_timezone_set());
   time_util_update_timezone(&(TimezoneInfo){}, 0, 0);
+}
+
+PBL_TEST(clock, timezone_change_ticks) {
+  static const char *const names[] = {"America/Denver", "America/Phoenix"};
+  // 2015-07-01 12:00:00 UTC: the same GMT offset, but only Denver is in DST
+  const time_t now = 1435752000;
+  static const int offsets_h[] = {-6, -7};
+
+  fake_rtc_init(0, now);
+  prv_set_offset_timezone(0);
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(names); i++) {
+    const int region = timezone_database_find_region_by_name(names[i], strlen(names[i]));
+    pbl_test_assert(region >= 0);
+    prv_reset_time_changes();
+    clock_set_timezone_by_region_id(region);
+    pbl_test_assert_eq(s_num_ticks, 1);
+    pbl_test_assert_eq(s_tick_local_time, now + offsets_h[i] * PBL_SEC_PER_HOUR);
+  }
+  prv_clear_timezone();
 }
 
 PBL_TEST(clock, dst_change_raises_an_event) {

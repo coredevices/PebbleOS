@@ -31,6 +31,7 @@
 #include <pebble/services/light.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/services_normal.h>
+#include <pebble/services/tick_timer.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timezone_database.h>
 #include <pebble/services/wakeup.h>
@@ -424,6 +425,11 @@ PBL_T_STATIC int prv_update_time_info_and_generate_event(time_t *t, TimezoneInfo
   time_t new_utc_time = pbl_realtime();
 
   PBL_ANALYTICS_SET_SIGNED(utc_offset_s, new_gmt_offset);
+
+  if (tz_info) {
+    // The local time can change with no UTC minute boundary to tick on
+    tick_timer_notify();
+  }
 
   prv_put_time_change(prv_saturate_delta(new_utc_time - orig_utc_time),
                       new_gmt_offset - orig_gmt_offset, false);
