@@ -1540,72 +1540,32 @@ cleanup:
   return (rv);
 }
 
-typedef void (*PrvFileVisitor)(uint16_t pg, const char *file_name, uint32_t file_size, void *ctx);
+bool pfs_next_file(uint16_t *page, char *name, size_t *size) {
+  bool found = false;
 
-// Calls visitor for every file whose name passes the filter. Must hold s_pfs_mutex.
-static void prv_for_each_file(PFSFilenameTestCallback filter, PrvFileVisitor visitor, void *ctx) {
-  const int file_namelen_offset = FILEHEADER_OFFSET + offsetof(FileHeader, file_namelen);
-
-  for (uint16_t pg = 0; pg < s_pfs_page_count; pg++) {
-    PageHeader pg_hdr;
-    pg_hdr.page_flags = prv_get_page_flags(pg);
-
-    if (!IS_PAGE_TYPE(pg_hdr.page_flags, PAGE_FLAG_START_PAGE)) {
+  pbl_mutex_lock(&s_pfs_mutex, PBL_FOREVER);
+  while (!found && *page < s_pfs_page_count) {
+    const uint16_t pg = (*page)++;
+    if (!IS_PAGE_TYPE(prv_get_page_flags(pg), PAGE_FLAG_START_PAGE)) {
       continue; // only start pages contain file name info
     }
 
+    PageHeader pg_hdr;
     FileHeader file_hdr;
-    prv_flash_read((uint8_t *)&file_hdr.file_namelen, sizeof(file_hdr.file_namelen),
-                   prv_page_to_flash_offset(pg) + file_namelen_offset);
-
-    char file_name[file_hdr.file_namelen + 1];
-    prv_flash_read((uint8_t *)file_name, file_hdr.file_namelen,
-                   prv_page_to_flash_offset(pg) + FILE_NAME_OFFSET);
-    file_name[file_hdr.file_namelen] = 0;
-
-    if (filter && !filter(file_name)) {
-      continue;
-    }
-
-    // Make sure the rest of the page header contents are valid. We are doing this after the
-    // filename filter call because it requires more flash reads and is likely slower than the
-    // filter call.
     if (read_header(pg, &pg_hdr, &file_hdr) != PageAndFileHdrValid) {
       PBL_LOG_WRN("%d: Invalid page/file header", pg);
       continue;
     }
 
-    visitor(pg, file_name, file_hdr.file_size, ctx);
+    prv_flash_read((uint8_t *)name, file_hdr.file_namelen,
+                   prv_page_to_flash_offset(pg) + FILE_NAME_OFFSET);
+    name[file_hdr.file_namelen] = '\0';
+    *size = file_hdr.file_size;
+    found = true;
   }
-}
-
-static void prv_add_to_file_list(uint16_t pg, const char *file_name, uint32_t file_size,
-                                 void *ctx) {
-  ListNode **head = ctx;
-  const size_t name_len = strlen(file_name);
-  PFSFileListEntry *entry = pbl_malloc_check(sizeof(PFSFileListEntry) + name_len + 1);
-  *entry = (PFSFileListEntry){.size = file_size};
-  memcpy(entry->name, file_name, name_len + 1);
-  *head = list_insert_before(*head, &entry->list_node);
-}
-
-PFSFileListEntry *pfs_create_file_list(PFSFilenameTestCallback callback) {
-  ListNode *head = nullptr;
-
-  pbl_mutex_lock(&s_pfs_mutex, PBL_FOREVER);
-  prv_for_each_file(callback, prv_add_to_file_list, &head);
   pbl_mutex_unlock(&s_pfs_mutex);
-  return (PFSFileListEntry *)head;
-}
 
-void pfs_delete_file_list(PFSFileListEntry *head) {
-  ListNode *node = (ListNode *)head;
-  ListNode *next;
-  while (node) {
-    next = node->next;
-    pbl_free(node);
-    node = next;
-  }
+  return found;
 }
 
 #define MAX_PAGE_CACHE_ENTRIES 10 // 6 bytes per entry

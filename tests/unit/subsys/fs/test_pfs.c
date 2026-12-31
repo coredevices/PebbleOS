@@ -841,50 +841,42 @@ PBL_TEST(pfs, gc_restore_failure_panics) {
   }
 }
 
-static bool prv_filename_filter_a_prefix_cb(const char *name) {
-  return (strncmp(name, "a_", 2) == 0);
-}
-
-static bool prv_find_name(ListNode *node, void *data) {
-  PFSFileListEntry *entry = (PFSFileListEntry *)node;
-  return (strcmp(entry->name, (char *)data) == 0);
-}
-
-PBL_TEST(pfs, file_list) {
+PBL_TEST(pfs, next_file) {
+  static const char *const NAMES[] = {"test_0", "test_1", "test_2", "test_3"};
   pfs_format(true);
   pfs_init(false);
 
-  // Create some files
-  int fd;
-  fd = pfs_open("a_test_0", OP_FLAG_WRITE, FILE_TYPE_STATIC, 10);
-  pbl_test_assert(fd >= 0);
-  fd = pfs_open("a_test_1", OP_FLAG_WRITE, FILE_TYPE_STATIC, 10);
-  pbl_test_assert(fd >= 0);
-  fd = pfs_open("b_test_0", OP_FLAG_WRITE, FILE_TYPE_STATIC, 10);
-  pbl_test_assert(fd >= 0);
-  fd = pfs_open("b_test_1", OP_FLAG_WRITE, FILE_TYPE_STATIC, 10);
-  pbl_test_assert(fd >= 0);
+  char name[FILE_MAX_NAME_LEN + 1];
+  size_t size;
+  uint16_t page = 0;
+  pbl_test_assert(!pfs_next_file(&page, name, &size));
 
-  // Get a directory listing with no filtering
-  PFSFileListEntry *dir_list;
-  dir_list = pfs_create_file_list(nullptr);
+  for (int i = 0; i < 4; i++) {
+    int fd = pfs_open(NAMES[i], OP_FLAG_WRITE, FILE_TYPE_STATIC, 10 + i);
+    pbl_test_assert(fd >= 0);
+    pfs_close(fd);
+  }
 
-  // Should have 4 entries in it
-  pbl_test_assert_eq(list_count(&dir_list->list_node), 4);
-  pbl_test_assert(list_find(&dir_list->list_node, prv_find_name, "a_test_0"));
-  pbl_test_assert(list_find(&dir_list->list_node, prv_find_name, "a_test_1"));
-  pbl_test_assert(list_find(&dir_list->list_node, prv_find_name, "b_test_0"));
-  pbl_test_assert(list_find(&dir_list->list_node, prv_find_name, "b_test_1"));
-  pfs_delete_file_list(dir_list);
+  // Each file is found once, also when the ones found are removed meanwhile
+  int seen = 0;
+  int count = 0;
+  page = 0;
+  while (pfs_next_file(&page, name, &size)) {
+    for (int i = 0; i < 4; i++) {
+      if (strcmp(name, NAMES[i]) == 0) {
+        pbl_test_assert_eq(size, 10 + i);
+        seen |= 1 << i;
+      }
+    }
+    count++;
+    pbl_test_assert_eq(pfs_remove(name), 0);
+  }
+  pbl_test_assert_eq(count, 4);
+  pbl_test_assert_eq(seen, 0xf);
+  pbl_test_assert(!pfs_next_file(&page, name, &size));
 
-  // Do another search using a filter
-  dir_list = pfs_create_file_list(prv_filename_filter_a_prefix_cb);
-
-  // Should have 2 entries in it
-  pbl_test_assert_eq(list_count(&dir_list->list_node), 2);
-  pbl_test_assert(list_find(&dir_list->list_node, prv_find_name, "a_test_0"));
-  pbl_test_assert(list_find(&dir_list->list_node, prv_find_name, "a_test_1"));
-  pfs_delete_file_list(dir_list);
+  page = 0;
+  pbl_test_assert(!pfs_next_file(&page, name, &size));
 }
 
 static bool prv_file_exists(char *name) {
