@@ -34,6 +34,14 @@
 void app_log_vargs(uint8_t log_level, const char *src_filename, int src_line_number,
                    const char *fmt, va_list args);
 
+//! The number of bytes of the source file's basename that \ref app_log keeps,
+//! without the terminating NUL byte. Future firmware versions may change it.
+#define APP_LOG_FILE_NAME_MAX_LENGTH 15
+
+//! The number of bytes of the formatted message that \ref app_log keeps, without
+//! the terminating NUL byte. Future firmware versions may change it.
+#define APP_LOG_MESSAGE_MAX_LENGTH 87
+
 //! Log an app message.
 //!
 //! The current firmware keeps the last 15 bytes of the source file's basename and

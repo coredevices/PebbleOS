@@ -2,7 +2,7 @@
   "_notes": [ "You need to increase the revision for each change of this file AND",
               "increase PROCESS_INFO_CURRENT_SDK_VERSION_MINOR in pebble_process_info.h"
             ],
-  "revision" : "121",
+  "revision" : "122",
   "version" : "2.0",
   "files": [
     "pebble/include/pebble/applib/status.h",
@@ -1087,6 +1087,14 @@
             }, {
               "type": "define",
               "name": "APP_LOG"
+            }, {
+              "type": "define",
+              "name": "APP_LOG_FILE_NAME_MAX_LENGTH",
+              "addedRevision": "122"
+            }, {
+              "type": "define",
+              "name": "APP_LOG_MESSAGE_MAX_LENGTH",
+              "addedRevision": "122"
             }, {
               "type": "type",
               "name": "AppLogLevel"
