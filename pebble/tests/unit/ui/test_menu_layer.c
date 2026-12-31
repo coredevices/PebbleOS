@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/time.h>
+#include <pbl/util/size.h>
 
 #include <fake_app_timer.h>
 #include <fake_rtc.h>
@@ -796,6 +797,44 @@ PBL_TEST(menu_layer, draws_cells_spanning_frame) {
   content->update_proc(content, &ctx);
   pbl_test_assert_eq(0, counts.rows);
   pbl_test_assert_eq(1, counts.headers);
+}
+
+static int16_t prv_header_600(struct MenuLayer *m, uint16_t section, void *ctx) {
+  return 600;
+}
+
+static void prv_check_header_at_top(GContext *ctx, const Layer *cell, uint16_t section,
+                                    void *context) {
+  pbl_test_assert_eq(0, cell->frame.origin.y);
+  ((MenuDrawCounts *)context)->headers++;
+}
+
+PBL_TEST(menu_layer, redraws_header_taller_than_frame) {
+  MenuLayer l;
+  MenuDrawCounts counts = {};
+  menu_layer_init(&l, &GRect(0, 0, 200, 228));
+  menu_layer_set_callbacks(&l, &counts,
+                           &(MenuLayerCallbacks){
+                             .get_num_rows = prv_get_num_rows,
+                             .get_header_height = prv_header_600,
+                             .get_separator_height = prv_sep_0,
+                             .draw_row = prv_count_row,
+                             .draw_header = prv_check_header_at_top,
+                           });
+  menu_layer_reload_data(&l);
+  Layer *content = &l.scroll_layer.content_sublayer;
+  GContext ctx = {};
+
+  // Only the header is visible at these offsets, draw each of them twice.
+  const int16_t offsets[] = {0, 0, -100, -100, -300, -300};
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(offsets); i++) {
+    counts = (MenuDrawCounts){};
+    scroll_layer_set_content_offset(&l.scroll_layer, GPoint(0, offsets[i]), false);
+    pbl_test_assert_eq(offsets[i], scroll_layer_get_content_offset(&l.scroll_layer).y);
+    content->update_proc(content, &ctx);
+    pbl_test_assert_eq(0, counts.rows);
+    pbl_test_assert_eq(1, counts.headers);
+  }
 }
 
 // ---- Criterion 1: hit-test with section headers ----

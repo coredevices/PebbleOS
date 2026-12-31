@@ -955,8 +955,10 @@ void menu_layer_update_proc(Layer *scroll_content_layer, GContext *ctx) {
   }
   layer_remove_from_parent(&render_iter->cell_layer);
 
-  // Assign the new cache:
-  menu_layer->cache.cursor = render_iter->new_cache;
+  // Assign the new cache, keeping the old one if no row was drawn:
+  if (render_iter->cache_set) {
+    menu_layer->cache.cursor = render_iter->new_cache;
+  }
 
   graphics_free(render_iter);
 
