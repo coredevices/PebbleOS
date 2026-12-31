@@ -70,6 +70,11 @@ int pbl_display_sf32lb57_lcdc__bus_lock(const struct pbl_display_sf32lb57_lcdc *
 static int prv_panel_on(const struct pbl_display_sf32lb57_lcdc *lcdc) {
   int ret;
 
+  ret = pbl_pinctrl_select_state(&lcdc->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+  if (ret != 0) {
+    return ret;
+  }
+
   ret = pbl_panel_prepare(lcdc->panel);
   if (ret != 0) {
     return ret;
@@ -88,7 +93,13 @@ static int prv_panel_off(const struct pbl_display_sf32lb57_lcdc *lcdc) {
     return ret;
   }
 
-  return pbl_panel_unprepare(lcdc->panel);
+  ret = pbl_panel_unprepare(lcdc->panel);
+  if (ret != 0) {
+    return ret;
+  }
+
+  // Not to feed the panel through its inputs
+  return pbl_pinctrl_select_state(&lcdc->pinctrl, PBL_PINCTRL_STATE_SLEEP);
 }
 
 static uint16_t prv_row_multiple(const struct pbl_display_sf32lb57_lcdc *lcdc) {
