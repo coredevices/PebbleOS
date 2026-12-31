@@ -24,8 +24,8 @@
  *
  * @code{.c}
  * PBL_SPI_SF32LB_DEFINE(s_spi1, "spi1", 0x50095000, 60,
- *                         PBL_CLK(&s_hpsys_rcc, SF32LB57_HPSYS_RCC_CLK_SPI1), s_spi1_pins,
- *                      &s_spi1_tx_dma, &s_spi1_rx_dma, PBL_GPIO(&s_gpio1, 3, 0));
+ *                       PBL_CLK(&s_hpsys_rcc, SF32LB57_HPSYS_RCC_CLK_SPI1), &s_spi1_pins,
+ *                       nullptr, &s_spi1_tx_dma, &s_spi1_rx_dma, PBL_GPIO(&s_gpio1, 3, 0));
  * @endcode
  * @{
  */
@@ -75,24 +75,26 @@ extern const struct pbl_spi_bus_ops pbl_spi_sf32lb_ops;
  * @param _base Register base address.
  * @param _irq Interrupt line.
  * @param _clk Controller clock, from PBL_CLK().
- * @param _pinctrl Pin states.
+ * @param _pinctrl Pin state.
+ * @param _sleep Pin state between transfers, for devices that may be off then, or NULL.
  * @param _dma_tx Transmit DMA channel, or NULL.
  * @param _dma_rx Receive DMA channel, or NULL.
  * @param ... Chip select GPIOs, from PBL_GPIO().
  */
-#define PBL_SPI_SF32LB_DEFINE(sym, _name, _base, _irq, _clk, _pinctrl, _dma_tx, _dma_rx, ...) \
-  PBL_SPI_BUS_STATE_DEFINE(sym, __VA_ARGS__);                                                 \
-  static struct pbl_spi_sf32lb_state sym##_sf32lb_state;                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_sf32lb, struct pbl_spi_bus, bus) = {                \
-    .bus = PBL_SPI_BUS_INIT(sym, _name, nullptr, &pbl_spi_sf32lb_ops),                        \
-    .state = &sym##_sf32lb_state,                                                             \
-    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                             \
-    .clk = _clk,                                                                              \
-    .dma_tx = (_dma_tx),                                                                      \
-    .dma_rx = (_dma_rx),                                                                      \
-    .base = (_base),                                                                          \
-    .irq = (_irq),                                                                            \
-  };                                                                                          \
+#define PBL_SPI_SF32LB_DEFINE(sym, _name, _base, _irq, _clk, _pinctrl, _sleep, _dma_tx, _dma_rx, \
+                              ...)                                                               \
+  PBL_SPI_BUS_STATE_DEFINE(sym, __VA_ARGS__);                                                    \
+  static struct pbl_spi_sf32lb_state sym##_sf32lb_state;                                         \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_sf32lb, struct pbl_spi_bus, bus) = {                   \
+    .bus = PBL_SPI_BUS_INIT(sym, _name, nullptr, &pbl_spi_sf32lb_ops),                           \
+    .state = &sym##_sf32lb_state,                                                                \
+    .pinctrl = PBL_PINCTRL(_pinctrl, _sleep, 0),                                                 \
+    .clk = _clk,                                                                                 \
+    .dma_tx = (_dma_tx),                                                                         \
+    .dma_rx = (_dma_rx),                                                                         \
+    .base = (_base),                                                                             \
+    .irq = (_irq),                                                                               \
+  };                                                                                             \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_SPI_SF32LB_IRQ_PRIO, pbl_spi_sf32lb_irq_handler, &sym##_inst, 0)
 
 /** @cond INTERNAL_HIDDEN */
