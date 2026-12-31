@@ -69,6 +69,14 @@ bool workout_utils_find_ongoing_activity_session(ActivitySession *session_out) {
   return false;
 }
 
+const char *workout_utils_get_name_for_activity(ActivitySessionType type) {
+  return "";
+}
+
+uint32_t workout_utils_get_tiny_icon_for_activity(ActivitySessionType type) {
+  return 0;
+}
+
 uint8_t activity_prefs_heart_get_resting_hr(void) {
   return 70;
 }

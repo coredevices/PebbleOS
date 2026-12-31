@@ -48,6 +48,7 @@ static bool s_system_hold_subscribed = false;
 static bool s_nav_enabled = false;
 static bool s_app_nav_active = false;
 static bool s_globally_enabled = true;
+static bool s_locked = false;
 static bool s_sensor_enabled = false;
 static bool s_rotated = false;
 //! Set while an injected gesture owns the sensor, between its touchdown and liftoff. Physical
@@ -61,11 +62,15 @@ static void prv_apply_rotation(int16_t *x, int16_t *y) {
   }
 }
 
-//! Powers the sensor while touch is globally enabled and has subscribers. Caller must hold
-//! s_touch_mutex.
+//! Touch is globally enabled and not locked. Caller must hold s_touch_mutex.
+static bool prv_is_on(void) {
+  return s_globally_enabled && !s_locked;
+}
+
+//! Powers the sensor while touch is on and has subscribers. Caller must hold s_touch_mutex.
 static void prv_update_sensor(void) {
-  const bool enable = s_globally_enabled && ((s_subscriber_tasks != 0) || s_backlight_subscribed ||
-                                             s_system_hold_subscribed);
+  const bool enable = prv_is_on() && ((s_subscriber_tasks != 0) || s_backlight_subscribed ||
+                                      s_system_hold_subscribed);
   int ret;
 
   if (enable == s_sensor_enabled) {
@@ -152,17 +157,20 @@ bool touch_has_app_subscribers(void) {
   return has_apps;
 }
 
-void touch_service_set_globally_enabled(bool enabled) {
+//! Sets the global enable or the lock, and drops the touch in progress when touch goes off
+static void prv_set_switch(bool *flag, bool value) {
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
-  if (s_globally_enabled == enabled) {
+  if (*flag == value) {
     pbl_mutex_unlock(&s_touch_mutex);
     return;
   }
-  s_globally_enabled = enabled;
+  const bool was_on = prv_is_on();
+  *flag = value;
+  const bool is_on = prv_is_on();
   prv_update_sensor();
   pbl_mutex_unlock(&s_touch_mutex);
 
-  if (!enabled) {
+  if (was_on && !is_on) {
     // A finger down when touch is torn down never gets a Liftoff otherwise, so
     // the backlight hold counter stays pinned. Synthesize one before the reset
     // zeroes the last coordinates.
@@ -172,9 +180,17 @@ void touch_service_set_globally_enabled(bool enabled) {
   }
 }
 
+void touch_service_set_globally_enabled(bool enabled) {
+  prv_set_switch(&s_globally_enabled, enabled);
+}
+
+void touch_service_set_locked(bool locked) {
+  prv_set_switch(&s_locked, locked);
+}
+
 bool touch_service_is_globally_enabled(void) {
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
-  const bool enabled = s_globally_enabled;
+  const bool enabled = prv_is_on();
   pbl_mutex_unlock(&s_touch_mutex);
   return enabled;
 }
@@ -294,7 +310,7 @@ static void prv_apply_update(TouchState touch_state, int16_t x, int16_t y, bool 
 
 void touch_handle_update(TouchState touch_state, int16_t x, int16_t y) {
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
-  if (!s_globally_enabled || s_injecting) {
+  if (!prv_is_on() || s_injecting) {
     pbl_mutex_unlock(&s_touch_mutex);
     return;
   }
@@ -305,7 +321,7 @@ void touch_handle_update(TouchState touch_state, int16_t x, int16_t y) {
 
 bool touch_handle_injected_update(TouchInjectPhase phase, int16_t x, int16_t y) {
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
-  if (!s_globally_enabled) {
+  if (!prv_is_on()) {
     pbl_mutex_unlock(&s_touch_mutex);
     return false;
   }
@@ -341,8 +357,7 @@ bool touch_handle_injected_update(TouchInjectPhase phase, int16_t x, int16_t y) 
 
 bool touch_injection_is_available(void) {
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
-  const bool available =
-      s_globally_enabled && (s_injecting || (s_touch_state != TouchState_FingerDown));
+  const bool available = prv_is_on() && (s_injecting || (s_touch_state != TouchState_FingerDown));
   pbl_mutex_unlock(&s_touch_mutex);
   return available;
 }
@@ -350,7 +365,7 @@ bool touch_injection_is_available(void) {
 void touch_handle_gesture(TouchGesture gesture, int16_t x, int16_t y) {
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
 
-  if (!s_globally_enabled) {
+  if (!prv_is_on()) {
     pbl_mutex_unlock(&s_touch_mutex);
     return;
   }

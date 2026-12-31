@@ -236,9 +236,19 @@ void touch_deliver(const TouchEvent *event, bool app_masked);
 void touch_service_set_globally_enabled(bool enabled);
 
 /**
- * @brief Get the global touch enable flag.
+ * @brief Lock or unlock touch.
  *
- * @return true if touch is globally enabled.
+ * While locked, touch behaves as when globally disabled, whatever the user setting is. For
+ * the time something other than fingers touches the screen, such as water. Not persisted.
+ *
+ * @param locked true to lock touch.
+ */
+void touch_service_set_locked(bool locked);
+
+/**
+ * @brief Check whether touch is globally enabled and not locked.
+ *
+ * @return true if touch is globally enabled and not locked.
  */
 bool touch_service_is_globally_enabled(void);
 

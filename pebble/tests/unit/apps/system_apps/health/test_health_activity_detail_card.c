@@ -12,10 +12,6 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/shell/system_theme.h>
 
-bool workout_service_is_workout_type_supported(ActivitySessionType type) {
-  return type >= ActivitySessionType_Walk && type < ActivitySessionTypeCount;
-}
-
 // Setup and Teardown
 ////////////////////////////////////
 

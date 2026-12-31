@@ -11,20 +11,10 @@
 #include <pebble/services/activity/activity.h>
 #include <pebble/ui/kino/reel.h>
 
-static inline GColor workout_activity_color(ActivitySessionType type) {
-  return PBL_IF_COLOR_ELSE(type == ActivitySessionType_Run    ? GColorChromeYellow
-                           : type == ActivitySessionType_Walk ? GColorPictonBlue
-                                                              : GColorScreaminGreen,
-                           GColorWhite);
-}
+GColor workout_activity_color(ActivitySessionType type);
 
 // Deeper than the activity color so the white action bar icons stand out.
-static inline GColor workout_action_bar_color(ActivitySessionType type) {
-  return PBL_IF_COLOR_ELSE(type == ActivitySessionType_Run    ? GColorOrange
-                           : type == ActivitySessionType_Walk ? GColorCobaltBlue
-                                                              : GColorIslamicGreen,
-                           GColorBlack);
-}
+GColor workout_action_bar_color(ActivitySessionType type);
 
 // Page dots run down the edge away from the buttons, as up and down step through the pages.
 static inline GPoint workout_page_dot_center(GSize size, int inset, int center_y, int spacing,

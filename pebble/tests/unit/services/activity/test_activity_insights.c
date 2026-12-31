@@ -1251,6 +1251,15 @@ PBL_TEST(activity_insights, open_session_notification_omits_zero_calories) {
   pbl_test_assert_eq(prv_get_notification_metric("Active Calories"), -1);
 }
 
+PBL_TEST(activity_insights, every_workout_type_notifies) {
+  int shown = 0;
+  for (int type = ActivitySessionType_Walk; type < ActivitySessionTypeCount; type++) {
+    prv_push_session_notification(type, 250);
+    pbl_test_assert_eq(s_data.notifs_shown, ++shown);
+    pbl_test_assert_eq(prv_get_notification_metric("Active Calories"), 250);
+  }
+}
+
 // Regression guard: Run always reports the row, even when the value is zero.
 PBL_TEST(activity_insights, run_session_notification_includes_zero_calories) {
   prv_push_session_notification(ActivitySessionType_Run, 0);

@@ -339,6 +339,15 @@ typedef enum {
   /** Open (generic) workout. */
   ActivitySessionType_Open = 7,
 
+  /** Cycling workout, only started manually. */
+  ActivitySessionType_Cycling = 8,
+
+  /** Strength training workout, only started manually. */
+  ActivitySessionType_Strength = 9,
+
+  /** Swimming workout, only started manually. */
+  ActivitySessionType_Swimming = 10,
+
   // Leave at end
   /** Number of session types. */
   ActivitySessionTypeCount,
@@ -692,6 +701,18 @@ uint8_t activity_prefs_get_workout_app_opened_version(void);
  * @param version Workout app version.
  */
 void activity_prefs_set_workout_app_opened_version(uint8_t version);
+
+/**
+ * @brief Check if the tip shown on the first swimming workout has been shown.
+ *
+ * @return true if it has.
+ */
+bool activity_prefs_is_workout_swim_tip_shown(void);
+
+/**
+ * @brief Record that the tip shown on the first swimming workout has been shown.
+ */
+void activity_prefs_set_workout_swim_tip_shown(void);
 
 /**
  * @brief Enable or disable activity insights.

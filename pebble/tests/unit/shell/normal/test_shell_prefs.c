@@ -752,6 +752,10 @@ PBL_TEST(shell_prefs, activity_markers) {
   activity_prefs_set_workout_app_opened_version(3);
   activity_prefs_set_workout_app_opened_version(3);
   pbl_test_assert_eq(activity_prefs_get_workout_app_opened_version(), 3);
+  pbl_test_assert(!activity_prefs_is_workout_swim_tip_shown());
+  activity_prefs_set_workout_swim_tip_shown();
+  activity_prefs_set_workout_swim_tip_shown();
+  pbl_test_assert(activity_prefs_is_workout_swim_tip_shown());
   alarm_prefs_set_alarms_app_opened(4);
   alarm_prefs_set_alarms_app_opened(4);
   pbl_test_assert_eq(alarm_prefs_get_alarms_app_opened(), 4);
