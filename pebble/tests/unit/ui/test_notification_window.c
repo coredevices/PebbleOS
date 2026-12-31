@@ -539,6 +539,22 @@ PBL_TEST(notification_window, title_only) {
 #endif
 }
 
+PBL_TEST(notification_window, timestamp_alone_on_last_page) {
+#if PBL_ROUND
+  // At the largest size the timestamp no longer fits on the body's page; the card stays one page
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_FACEBOOK_MESSENGER,
+    .title = "Henry Levak",
+    .body = "Running a few minutes late, the train stopped again.",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorPictonBlue,
+  };
+  prv_prepare_canvas_and_render_notification_windows(1 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+#endif
+}
+
 PBL_TEST(notification_window, app_title_only) {
 #if NOTIFICATION_LAYOUT_BANNER_TITLE
   // AppName + Title with no Body keeps AppName in the banner and promotes Title into the body
