@@ -1,8 +1,30 @@
 # Optional FreeInkType system fonts
 
-Stock builds use the original system fonts. To use FreeInkType, choose
-a prebuilt ZIP or a model directory generated for your board. Both stay
-outside the source tree.
+Stock builds use the original system fonts. FreeInkType reproduces their
+pixels and spacing with a fixed-size model. Choose a prebuilt ZIP or a
+model directory generated for your board. Keep both outside the source
+tree. PebbleOS cannot load the reader's `.inkpack` add-ons or the FreeInk
+SDK's scalable `.inkfont` outlines.
+
+## Reference builds
+
+The [watch measurements](https://font.ink/#watch-results) used the system
+fonts, extra characters and compressed menu translations together.
+
+| Platform | Unique characters before | With FreeInkType | Menu locales added | Combined flash saved |
+| --- | ---: | ---: | ---: | ---: |
+| Basalt | 585 | 990 | 8 | 10 KB |
+| Flint | 1,833 | 2,701 | 16 | 42 KB |
+| Emery | 1,833 | 3,528 | 19 | 22 KB |
+
+English was already built in. The additions include regional variants and
+partial translations. On Emery, regular and bold Gothic each gained 375
+characters at 14, 18, 24, 28 and 36 px, including Cyrillic and symbols.
+
+Savings are rounded decimal KB across the app and system resources. On
+Emery, resources shrank by 98 KB and the app grew by 76 KB. The two
+regions have separate limits. See the [matched builds](https://github.com/Free-Ink/FreeInkType/blob/main/docs/reproducing.md#matched-watch-builds)
+for exact sizes.
 
 ## Build with prebuilt fonts and menus
 
@@ -54,7 +76,8 @@ For a Cyrillic fit, add `--fonts /path/to/fonts` to `train`. For offline
 menus, add `--packs /path/to/packs` to both `train` and `verify`. Use
 the same menu inputs throughout. Basalt also needs `--emoji-dir` pointing
 to Flint's extracted `fonts` directory for missing monochrome menu icons.
-The FreeInkType input guide lists source versions and checksums.
+The [FreeInkType input guide](https://github.com/Free-Ink/FreeInkType/blob/main/docs/reproducing.md#inputs)
+lists source versions and checksums.
 The reference menu profiles cover `asterix` (Flint), `snowy@dvt` (Basalt)
 and `obelix@pvt` (Emery).
 
