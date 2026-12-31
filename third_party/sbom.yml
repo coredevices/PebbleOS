@@ -306,9 +306,9 @@ components:
     path: upng/upng
     supplier: Lode Vandevenne, Sean Middleditch, Matthew Hungerford
     description: PNG/APNG decoder derived from LodePNG 20100808, with PebbleOS changes
-    commit: 0da81ad1f352b59863eb54af9cdad8884c746722
+    commit: d91c3ea36843b6ac1a7e18188035aecdb31877dd
     license: Zlib
-    purl: pkg:github/coredevices/upng@0da81ad1f352b59863eb54af9cdad8884c746722
+    purl: pkg:github/coredevices/upng@d91c3ea36843b6ac1a7e18188035aecdb31877dd
     url: https://github.com/coredevices/upng
 
   - name: uzlib
