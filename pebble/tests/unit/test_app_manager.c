@@ -3,6 +3,7 @@
 
 #include <errno.h>
 
+#include <pbl/analytics/analytics.h>
 #include <pbl/kernel/heap.h>
 #include <pbl/util/memory_segment.h>
 
@@ -91,6 +92,17 @@ static PebbleProcessMdFlash s_borked_watchface = {
       },
   .sdk_version = {
     .major = PROCESS_INFO_CURRENT_SDK_VERSION_MAJOR, .minor = PROCESS_INFO_CURRENT_SDK_VERSION_MINOR
+  },
+};
+
+static PebbleProcessMdSystem s_other_watchface = {
+  .name = "Other Watchface",
+  .common = {
+    .process_type = ProcessTypeWatchface,
+    // UUID: 5e0f7a52-3c19-4d8b-a6f4-1b92c8d07e33
+    .uuid = {
+      0x5e, 0x0f, 0x7a, 0x52, 0x3c, 0x19, 0x4d, 0x8b, 0xa6, 0xf4, 0x1b, 0x92, 0xc8, 0xd0, 0x7e, 0x33
+    },
   },
 };
 
@@ -724,4 +736,67 @@ PBL_TEST(app_manager, fetch_app) {
   s_launcher_panic_error = 1;
   app_manager_fetch_app(5, nullptr);
   pbl_test_assert_eq(s_num_app_fetches, 1);
+}
+
+// Analytics
+///////////////////////////////////////////////////////////
+
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_analytics_collector, analytics);
+
+static char s_reported_name[32];
+static uint32_t s_reported_second_ticks;
+
+void sys_pbl_analytics_set_string(enum pbl_analytics_key key, const char *value) {
+  if (key == PBL_ANALYTICS_KEY(watchface_name)) {
+    strncpy(s_reported_name, value, sizeof(s_reported_name) - 1);
+  }
+}
+
+void sys_pbl_analytics_set_unsigned(enum pbl_analytics_key key, uint32_t value) {
+  if (key == PBL_ANALYTICS_KEY(app_tick_timer_second_subscribed)) {
+    s_reported_second_ticks = value;
+  }
+}
+
+static void prv_assert_heartbeat(const char *name, bool second_ticks) {
+  // Each heartbeat starts from zero
+  s_reported_second_ticks = 0;
+  memset(s_reported_name, 0, sizeof(s_reported_name));
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_analytics_collector, analytics, collector) {
+    collector->collect();
+  }
+  pbl_test_assert_str_eq(s_reported_name, name);
+  pbl_test_assert_eq(s_reported_second_ticks, second_ticks ? 1 : 0);
+}
+
+static void prv_switch_to(const PebbleProcessMd *md) {
+  app_manager_get_task_context()->safe_to_kill = true;
+  app_manager_launch_new_app(&(AppLaunchConfig){.md = md});
+  pbl_test_assert(app_manager_get_current_app_md() == md);
+}
+
+PBL_TEST(app_manager, second_ticks_are_reported_with_the_watchface) {
+  s_borked_watchface_loads = true;
+  test_app_manager__start_first();
+
+  prv_switch_to(&s_borked_watchface.common);
+  prv_assert_heartbeat("Borked Watchface", false);
+
+  // On every heartbeat
+  app_manager_record_second_ticks();
+  prv_assert_heartbeat("Borked Watchface", true);
+  prv_assert_heartbeat("Borked Watchface", true);
+
+  // Another app is open, and the heartbeat still names the watchface
+  prv_switch_to(&s_third_party_app.common);
+  prv_assert_heartbeat("Borked Watchface", true);
+
+  prv_switch_to(&s_other_watchface.common);
+  prv_assert_heartbeat("Other Watchface", false);
+  prv_switch_to(&s_third_party_app.common);
+
+  // Only a watchface counts
+  app_manager_record_second_ticks();
+  prv_assert_heartbeat("Other Watchface", false);
+  app_manager_get_task_context()->safe_to_kill = false;
 }

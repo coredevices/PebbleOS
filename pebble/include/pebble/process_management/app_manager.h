@@ -87,6 +87,10 @@ ProcessContext *app_manager_get_task_context(void);
 
 bool app_manager_is_watchface_running(void);
 
+//! Records, if the current app is a watchface, that it asked for ticks every second. Analytics
+//! report it with the watchface's name, also once it exited, until another watchface starts.
+void app_manager_record_second_ticks(void);
+
 ResAppNum app_manager_get_current_resource_num(void);
 
 AppLaunchReason app_manager_get_launch_reason(void);

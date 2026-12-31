@@ -43,6 +43,9 @@ bool PBL_WEAK app_manager_is_watchface_running(void) {
   return false;
 }
 
+void PBL_WEAK app_manager_record_second_ticks(void) {
+}
+
 WakeupInfo PBL_WEAK app_manager_get_app_wakeup_state(void) {
   return (WakeupInfo){};
 }

@@ -1,7 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/analytics/analytics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/time.h>
@@ -104,10 +103,6 @@ void tick_timer_service_subscribe(TimeUnits tick_units, TickHandler handler) {
   } else {
     sys_current_process_schedule_callback(prv_first_tick, nullptr);
   }
-  if (pebble_task_get_current() == PebbleTask_App && sys_app_is_watchface()) {
-    PBL_ANALYTICS_SET_UNSIGNED(app_tick_timer_second_subscribed,
-                               (tick_units & SECOND_UNIT) ? 1 : 0);
-  }
 }
 
 void tick_timer_service_unsubscribe(void) {
@@ -115,9 +110,6 @@ void tick_timer_service_unsubscribe(void) {
   sys_tick_timer_unsubscribe();
   pbl_wire_unsubscribe(&state->subscriber);
   state->handler = nullptr;
-  if (pebble_task_get_current() == PebbleTask_App && sys_app_is_watchface()) {
-    PBL_ANALYTICS_SET_UNSIGNED(app_tick_timer_second_subscribed, 0);
-  }
 }
 
 void tick_timer_service_state_init(TickTimerServiceState *state) {
