@@ -155,6 +155,12 @@ static int prv_sleep(const struct pbl_touch_ft6236 *ft) {
     return ret;
   }
 
+  // Held in reset, not to feed it through that line once its supply is off
+  if (ft->supply != nullptr) {
+    ret = pbl_pinctrl_select_state(&ft->pinctrl, PBL_PINCTRL_STATE_SLEEP);
+    return (ret != 0) ? ret : pbl_gpio_set(&ft->reset, true);
+  }
+
   // Only a reset wakes it from hibernation
   if (!pbl_gpio_is_connected(&ft->reset)) {
     return 0;
@@ -227,7 +233,10 @@ static int prv_enable(const struct pbl_touch *touch) {
     return ret;
   }
 
-  ret = prv_wake(ft);
+  ret = pbl_pinctrl_select_state(&ft->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+  if (ret == 0) {
+    ret = prv_wake(ft);
+  }
   if (ret != 0) {
     (void)pbl_regulator_disable(ft->supply);
     return ret;

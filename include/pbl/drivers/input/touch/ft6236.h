@@ -71,10 +71,11 @@ extern const struct pbl_touch_ops pbl_touch_ft6236_ops;
  * @param _inverted_y Y axis is inverted.
  * @param _swapped_x_y X and Y axes are swapped.
  * @param _pinctrl Default pin state, for the interrupt line, or NULL.
+ * @param _sleep Its state while the supply is off, or NULL.
  * @param _supply Supply, on while the touchscreen is enabled, or NULL.
  */
 #define PBL_TOUCH_FT6236_DEFINE(sym, _bus, _addr, _irq, _reset, _size_x, _size_y, _inverted_x,     \
-                                _inverted_y, _swapped_x_y, _pinctrl, _supply)                      \
+                                _inverted_y, _swapped_x_y, _pinctrl, _sleep, _supply)              \
   PBL_TOUCH_STATE_DEFINE(sym);                                                                     \
   static struct pbl_touch_ft6236_state sym##_ft6236_state;                                         \
   PBL_DEVICE_INSTANCE(sym, struct pbl_touch_ft6236, struct pbl_touch, touch) = {                   \
@@ -85,7 +86,7 @@ extern const struct pbl_touch_ops pbl_touch_ft6236_ops;
     .i2c = PBL_I2C_DEV(_bus, _addr),                                                               \
     .irq = _irq,                                                                                   \
     .reset = _reset,                                                                               \
-    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                                  \
+    .pinctrl = PBL_PINCTRL(_pinctrl, _sleep, 0),                                                   \
     .supply = (_supply),                                                                           \
   }
 
