@@ -72,6 +72,20 @@ static void prv_prep_and_open_active_window(ActivitySessionType type) {
   workout_active_window_push(data->active_window);
 }
 
+//! Touch is locked for the whole swim: say so once, on the first one
+static void prv_show_swim_tip(ActivitySessionType type) {
+#ifdef CONFIG_TOUCH
+  if (type != ActivitySessionType_Swimming || activity_prefs_is_workout_swim_tip_shown()) {
+    return;
+  }
+  /// Tip shown once, when the first swimming workout starts
+  static const char *msg =
+      pbl_i18n_noop("Touch is off while swimming. Use the buttons to pause or end your workout.");
+  health_tracking_ui_show_message(RESOURCE_ID_GENERIC_WARNING_TINY, msg, true);
+  activity_prefs_set_workout_swim_tip_shown();
+#endif
+}
+
 static void prv_start_workout_cb(ActivitySessionType type) {
   // Another client may have started one during the countdown: show that workout instead.
   if (!workout_service_start_workout(type) && !workout_service_get_current_workout_type(&type)) {
@@ -79,6 +93,7 @@ static void prv_start_workout_cb(ActivitySessionType type) {
   }
   WorkoutAppData *data = app_state_get_user_data();
   prv_prep_and_open_active_window(type);
+  prv_show_swim_tip(type);
   workout_summary_window_remove(data->summary_window);
   data->summary_window = nullptr;
 }
