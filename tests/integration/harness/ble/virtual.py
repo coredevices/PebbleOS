@@ -368,6 +368,43 @@ def _link_class():
     return AddressedLink
 
 
+async def _open_server(sock):
+    """An H4 transport for whoever last connected to ``sock``. Bumble's own
+    loses its client when the one before it is seen to leave only later."""
+    import asyncio
+
+    from bumble.transport.common import StreamPacketSource, Transport
+
+    class Sink:
+        client = None
+
+        def on_packet(self, packet):
+            if self.client is not None:
+                self.client.write(packet)
+
+    source = StreamPacketSource()
+    sink = Sink()
+
+    class Client(asyncio.Protocol):
+        def connection_made(self, transport):
+            self._transport = transport
+            sink.client = transport
+            source.parser.reset()
+
+        def connection_lost(self, _error):
+            if sink.client is self._transport:
+                sink.client = None
+
+        def data_received(self, data):
+            if sink.client is self._transport:
+                source.data_received(data)
+
+    server = await asyncio.get_running_loop().create_server(Client, sock=sock)
+    transport = Transport(source, sink)
+    transport.server = server
+    return transport
+
+
 def _serve(watch_address, controller_fds, control_fd):
     """Run linked software controllers, one per listening socket, and power
     cycle the one a line on the ``control_fd`` socket names. The first is
@@ -376,7 +413,6 @@ def _serve(watch_address, controller_fds, control_fd):
 
     import bumble.logging
     from bumble import core, hci, ll
-    from bumble.transport.tcp_server import open_tcp_server_transport_with_socket
 
     Controller = _controller_class()
     Link = _link_class()
@@ -435,7 +471,7 @@ def _serve(watch_address, controller_fds, control_fd):
 
         for fd in controller_fds:
             sock = socket.socket(fileno=fd)
-            opened.append(await open_tcp_server_transport_with_socket(sock))
+            opened.append(await _open_server(sock))
             controllers.append(attach(len(controllers)))
         await asyncio.start_server(on_control, sock=socket.socket(fileno=control_fd))
         await asyncio.get_running_loop().create_future()
