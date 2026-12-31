@@ -11,10 +11,13 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/ui/click_internal.h>
 #include <pebble/popups/timeline/peek_animations.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
 #include <support/fixtures/screen_grid.h>
 
@@ -28,6 +31,21 @@ typedef struct TimelineTestData {
 TimelineTestData s_data;
 static bool s_relationship_only;
 static bool s_action_bar_on_right = true;
+static int s_launch_count;
+static TimelineDirection s_launch_direction;
+
+extern TimelineAppData *s_app_data;
+void prv_up_down_click_handler(ClickRecognizerRef recognizer, void *context);
+void prv_pref_change_handler(void *event, void *context);
+
+ButtonId click_recognizer_get_button_id(ClickRecognizerRef recognizer) {
+  return ((ClickRecognizer *)recognizer)->button;
+}
+
+void app_manager_put_launch_app_event(const AppLaunchEventConfig *config) {
+  s_launch_count++;
+  s_launch_direction = ((const TimelineArgs *)config->common.args)->direction;
+}
 
 bool action_bar_layer_is_on_right(void) {
   return s_action_bar_on_right;
@@ -153,9 +171,7 @@ static void prv_create_list_view_and_render(ListViewConfig *config) {
   window_init(&window, "Timeline");
 
   TimelineLayer timeline_layer = {};
-  const TimelineScrollDirection scroll_direction =
-      config->past ? TimelineScrollDirectionUp : TimelineScrollDirectionDown;
-  timeline_layer_init(&timeline_layer, &window.layer.frame, scroll_direction);
+  timeline_layer_init(&timeline_layer, &window.layer.frame, s_data.model.direction);
   const GColor color = config->past ? TIMELINE_PAST_COLOR : TIMELINE_FUTURE_COLOR;
   timeline_layer_set_sidebar_color(&timeline_layer, color);
   timeline_layer_set_sidebar_width(&timeline_layer, timeline_layer_get_ideal_sidebar_width());
@@ -232,6 +248,130 @@ static void prv_check_for_each_size(void (*render)(void), const char *pbi_file) 
 
 // Tests
 //////////////////////
+
+static void prv_press_timeline_button(TimelineAppData *app, ButtonId button) {
+  ClickRecognizer recognizer = {.button = button};
+  prv_up_down_click_handler(&recognizer, app);
+  if (app->current_animation) {
+    fake_animation_complete(app->current_animation);
+    app->current_animation = nullptr;
+  }
+}
+
+static void prv_check_preview(TimelineLayer *layer, bool above) {
+  TimelineLayout *selected = timeline_layer_get_current_layout(layer);
+  TimelineLayout *preview = layer->layouts[TIMELINE_LAYER_FIRST_VISIBLE_LAYOUT + 1];
+  pbl_test_assert(preview);
+  const int delta = above ? -1 : 1;
+  const int text_y = selected->layout_layer.layer.frame.origin.y;
+  const int icon_y = selected->icon_layer.layer.frame.origin.y;
+  pbl_test_assert(delta * (preview->layout_layer.layer.frame.origin.y - text_y) > 0);
+  pbl_test_assert(delta * (preview->icon_layer.layer.frame.origin.y - icon_y) > 0);
+}
+
+static void prv_check_navigation(bool past, bool future_up, bool empty) {
+  timeline_prefs_set_future_up_past_down(future_up);
+  pin_db_init();
+  if (!empty) {
+    for (uint8_t i = 0; i < 2; i++) {
+      const TimelineItemConfig pin = {
+        .relative_timestamp = (i + 1) * 120,
+        .duration = 1,
+        .title = "Navigation test",
+        .icon = TIMELINE_RESOURCE_TIMELINE_CALENDAR,
+      };
+      prv_add_timeline_item(&pin, past, i);
+    }
+  }
+
+  TimelineAppData app = {
+    .state = empty ? TimelineAppStateNoEvents : TimelineAppStateStationary,
+    .full_app_view = true,
+    .timeline_model.direction = past ? TimelineIterDirectionPast : TimelineIterDirectionFuture,
+  };
+  s_app_data = &app;
+  s_launch_count = 0;
+  timeline_model_init(pbl_realtime(), &app.timeline_model);
+  window_init(&app.timeline_window, "Timeline");
+  timeline_layer_init(&app.timeline_layer, &app.timeline_window.layer.frame,
+                      app.timeline_model.direction);
+  timeline_layer_reset(&app.timeline_layer);
+
+  const ButtonId future = future_up ? BUTTON_ID_UP : BUTTON_ID_DOWN;
+  const ButtonId earlier = future_up ? BUTTON_ID_DOWN : BUTTON_ID_UP;
+  pbl_test_assert_eq(timeline_get_past_button(), earlier);
+  const ButtonId away_from_now = past ? earlier : future;
+  const ButtonId toward_now = past ? future : earlier;
+  const bool above = away_from_now == BUTTON_ID_UP;
+  pbl_test_assert_eq(app.timeline_layer.is_future, !past);
+  if (!empty) {
+    prv_check_preview(&app.timeline_layer, above);
+#if PBL_RECT
+    pbl_test_assert_eq(app.timeline_layer.relbar_layer.curr_rel_bar.rel_bar_type,
+                       past ? RelationshipBarTypeNone : RelationshipBarTypeFreeTime);
+#endif
+    pbl_test_assert_eq(timeline_model_get_current_state()->pin.header.id.byte15, 1);
+  }
+  prv_press_timeline_button(&app, away_from_now);
+  pbl_test_assert_eq(s_launch_count, 0);
+  if (!empty) {
+    pbl_test_assert_eq(timeline_model_get_current_state()->pin.header.id.byte15, 2);
+    pbl_test_assert_eq(app.timeline_layer.move_delta, above ? -1 : 1);
+    const Layer *fin = &app.timeline_layer.end_of_timeline.layer;
+    pbl_test_assert(!layer_get_hidden(fin));
+    pbl_test_assert_eq(fin->frame.origin.y < PBL_DISPLAY_HEIGHT / 2, above);
+    // At the far end, another press must stay on the last event.
+    prv_press_timeline_button(&app, away_from_now);
+    pbl_test_assert_eq(timeline_model_get_current_state()->pin.header.id.byte15, 2);
+    pbl_test_assert_eq(s_launch_count, 0);
+    prv_press_timeline_button(&app, toward_now);
+    pbl_test_assert_eq(timeline_model_get_current_state()->pin.header.id.byte15, 1);
+  }
+  // Syncing the setting while open should flip the preview without changing the selection.
+  timeline_prefs_set_future_up_past_down(!future_up);
+  pbl_test_assert_eq(timeline_get_past_button(), future);
+  prv_pref_change_handler(nullptr, &app);
+  if (!empty) {
+    prv_check_preview(&app.timeline_layer, !above);
+    pbl_test_assert_eq(timeline_model_get_current_state()->pin.header.id.byte15, 1);
+  }
+  // The same button now crosses the present, even when this half is empty.
+  prv_press_timeline_button(&app, away_from_now);
+  pbl_test_assert_eq(s_launch_count, 1);
+  pbl_test_assert_eq(s_launch_direction,
+                     past ? TimelineIterDirectionFuture : TimelineIterDirectionPast);
+
+  app_timer_cancel(app.inactive_timer_id);
+  timeline_layer_deinit(&app.timeline_layer);
+  timeline_model_deinit();
+  pin_db_flush();
+  fake_settings_reset();
+  timeline_prefs_set_future_up_past_down(false);
+  s_app_data = nullptr;
+}
+
+PBL_TEST(timeline_list_view, future_down_navigation) {
+  prv_check_navigation(false, false, false);
+}
+
+PBL_TEST(timeline_list_view, future_up_navigation) {
+  prv_check_navigation(false, true, false);
+}
+
+PBL_TEST(timeline_list_view, past_up_navigation) {
+  prv_check_navigation(true, false, false);
+}
+
+PBL_TEST(timeline_list_view, past_down_navigation) {
+  prv_check_navigation(true, true, false);
+}
+
+PBL_TEST(timeline_list_view, empty_timeline_buttons) {
+  prv_check_navigation(false, false, true);
+  prv_check_navigation(false, true, true);
+  prv_check_navigation(true, false, true);
+  prv_check_navigation(true, true, true);
+}
 
 static void prv_create_and_render_title_and_subtitle(bool past, uint16_t first_duration_m) {
   prv_create_list_view_and_render(&(ListViewConfig){
@@ -558,7 +698,7 @@ PBL_TEST(timeline_list_view, speed_lines_on_screen) {
   Window window;
   window_init(&window, "Timeline");
   TimelineLayer timeline_layer = {};
-  timeline_layer_init(&timeline_layer, &window.layer.frame, TimelineScrollDirectionDown);
+  timeline_layer_init(&timeline_layer, &window.layer.frame, TimelineIterDirectionFuture);
   timeline_layer_set_sidebar_color(&timeline_layer, TIMELINE_FUTURE_COLOR);
   timeline_layer_set_sidebar_width(&timeline_layer, timeline_layer_get_ideal_sidebar_width());
   timeline_layer.animating_intro_or_exit = true;

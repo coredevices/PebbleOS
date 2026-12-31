@@ -12,6 +12,7 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/app_launch_button.h>
 #include <pebble/applib/app_launch_reason.h>
@@ -24,6 +25,7 @@
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/shell/normal/quick_launch.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
 
 #define NUM_ROWS (NUM_BUTTONS + 2) // 4 hold buttons + 2 tap buttons (up and down)
@@ -46,6 +48,7 @@ typedef enum {
 
 typedef struct QuickLaunchData {
   SettingsCallbacks callbacks;
+  struct pbl_wire_subscriber prefs_subscriber;
   char app_names[NUM_ROWS][APP_NAME_SIZE_BYTES];
   //! The button whose binding the pushed sub-menus are editing.
   ButtonId button;
@@ -96,6 +99,7 @@ static void prv_get_subtitle_string(AppInstallId app_id, QuickLaunchData *data, 
 ////////////////////////
 static void prv_deinit_cb(SettingsCallbacks *context) {
   QuickLaunchData *data = (QuickLaunchData *)context;
+  pbl_wire_unsubscribe(&data->prefs_subscriber);
   pbl_i18n_free_all(data);
   app_free(data);
 }
@@ -116,6 +120,13 @@ static void prv_update_app_names(QuickLaunchData *data) {
                           data->app_names[ROW_HOLD_DOWN], APP_NAME_SIZE_BYTES);
   prv_get_subtitle_string(quick_launch_get_app(BUTTON_ID_BACK), data,
                           data->app_names[ROW_HOLD_BACK], APP_NAME_SIZE_BYTES);
+}
+
+// The settings window redraws on sync, but the row subtitles are cached here.
+static void prv_pref_change_handler(void *key, void *context) {
+  if (strncmp(key, "ql", 2) == 0) {
+    prv_update_app_names(context);
+  }
 }
 
 static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Layer *cell_layer,
@@ -229,7 +240,14 @@ static void prv_appear(SettingsCallbacks *context) {
 
 static Window *prv_init(void) {
   QuickLaunchData *data = app_malloc_check(sizeof(*data));
-  *data = (QuickLaunchData){};
+  *data = (QuickLaunchData){
+    .prefs_subscriber = {
+      .chan = &prefs_chan,
+      .fn = prv_pref_change_handler,
+      .context = data,
+    },
+  };
+  pbl_wire_subscribe(&data->prefs_subscriber);
 
   data->callbacks = (SettingsCallbacks){
     .deinit = prv_deinit_cb,

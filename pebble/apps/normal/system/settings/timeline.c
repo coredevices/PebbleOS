@@ -37,6 +37,7 @@ typedef struct SettingsTimelinePeekData {
 
 typedef enum TimelinePeekMenuIndex {
   TimelinePeekMenuIndex_Toggle,
+  TimelinePeekMenuIndex_FutureUpPastDown,
 #if TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED
   TimelinePeekMenuIndex_UnsupportedFaces,
 #endif
@@ -44,7 +45,7 @@ typedef enum TimelinePeekMenuIndex {
 
   TimelinePeekMenuIndexCount,
   TimelinePeekMenuIndexEnabledCount = TimelinePeekMenuIndexCount,
-  TimelinePeekMenuIndexDisabledCount = (TimelinePeekMenuIndex_Toggle + 1),
+  TimelinePeekMenuIndexDisabledCount = (TimelinePeekMenuIndex_FutureUpPastDown + 1),
 } TimelinePeekMenuIndex;
 
 typedef enum PeekBeforeTimingMenuIndex {
@@ -194,6 +195,20 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
               /// Shows up in the Timeline settings as the status under the "Quick View" toggle.
               pbl_i18n_noop("Off");
       break;
+    case TimelinePeekMenuIndex_FutureUpPastDown:
+#if PBL_DISPLAY_WIDTH < 180
+      /// Timeline navigation direction on small screens.
+      title = pbl_i18n_noop("Direction");
+      subtitle = timeline_prefs_get_future_up_past_down() ? pbl_i18n_noop("Future Up, Past Down")
+                                                          : pbl_i18n_noop("Future Down, Past Up");
+#else
+      /// Shows later events above earlier ones in Timeline.
+      title = pbl_i18n_noop("Future Up, Past Down");
+      /// Status of the Timeline order toggle.
+      subtitle =
+          timeline_prefs_get_future_up_past_down() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+#endif
+      break;
     case TimelinePeekMenuIndex_Timing:
       /// Shows up in the Timeline settings as the title for the menu item that controls the
       /// timing for when to begin showing the peek for an event.
@@ -223,6 +238,9 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
   switch ((TimelinePeekMenuIndex)row) {
     case TimelinePeekMenuIndex_Toggle:
       timeline_peek_prefs_set_enabled(!timeline_peek_prefs_get_enabled());
+      goto done;
+    case TimelinePeekMenuIndex_FutureUpPastDown:
+      timeline_prefs_set_future_up_past_down(!timeline_prefs_get_future_up_past_down());
       goto done;
     case TimelinePeekMenuIndex_Timing:
       prv_push_before_time_menu(data);

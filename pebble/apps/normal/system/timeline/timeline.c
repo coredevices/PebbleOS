@@ -26,6 +26,7 @@
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/time.h>
 #include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/syscalls.h>
 #include <pebble/ui/app_window_stack.h>
@@ -66,7 +67,7 @@ static const TimelineAppStyle *const s_styles[NumPreferredContentSizes] = {
   [PreferredContentSizeExtraLarge] = &s_style_large,
 };
 
-static TimelineAppData *s_app_data;
+PBL_T_STATIC TimelineAppData *s_app_data;
 
 static const uint32_t TIMELINE_SLIDE_ANIMATION_MS = 150;
 static const uint32_t PEEK_SHOW_TIME_MS = 660;
@@ -156,10 +157,7 @@ static void prv_launch_watchface(void *data) {
 }
 
 // This function swaps from Timeline Future to Timeline Past when launching Timeline Full
-// To be precise: Timeline Full behaves like Timeline Future, but instead of going back to the
-// watchface when scrolling up, it will launch Timeline Past with a "force_full" argument.
-// By doing so, Timeline Past will launch the Timeline Full (being Timeline Future) when scrolling
-// down.
+// Scrolling back through the present opens the opposite half instead of the watchface.
 static void prv_swap_timeline(void *data) {
   const bool is_future = (s_app_data->timeline_model.direction == TimelineIterDirectionFuture);
   const bool to_timeline = true;
@@ -246,7 +244,7 @@ static void prv_get_icon_animation_frame(TimelineAppData *data, GRect *icon_fram
     icon_frame.origin.y += style->peek_icon_offset_y;
   }
   if (shift_offscreen) {
-    if (data->timeline_model.direction == TimelineIterDirectionPast) {
+    if (data->timeline_layer.scroll_direction == TimelineScrollDirectionUp) {
       icon_frame.origin.y -= PBL_DISPLAY_HEIGHT;
     } else {
       icon_frame.origin.y += PBL_DISPLAY_HEIGHT;
@@ -467,6 +465,7 @@ static void prv_update_timeline_layer(TimelineAppData *data) {
   }
   animation_unschedule(data->current_animation);
   data->current_animation = nullptr;
+  timeline_layer_update_scroll_direction(timeline_layer);
   timeline_layer_reset(timeline_layer);
 
   if (timeline_model_is_empty() && prv_set_state(data, TimelineAppStateNoEvents)) {
@@ -488,10 +487,23 @@ static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context)
   prv_exit(data);
 }
 
+// A phone sync can arrive mid-scroll. Keep the controls and layout together until it finishes.
+PBL_T_STATIC void prv_pref_change_handler(void *event, void *context) {
+  TimelineAppData *data = context;
+  if (data->state != TimelineAppStateStationary && data->state != TimelineAppStateNoEvents) {
+    return;
+  }
+  if (timeline_layer_update_scroll_direction(&data->timeline_layer)) {
+    prv_update_timeline_layer(data);
+  }
+}
+
 static void prv_up_down_stopped(Animation *animation, bool finished, void *context) {
   TimelineAppData *data = context;
   if (finished) {
+    data->current_animation = nullptr;
     prv_set_state(data, TimelineAppStateStationary);
+    prv_pref_change_handler(nullptr, data);
   }
 }
 
@@ -578,14 +590,14 @@ static void prv_day_sep_show_stopped(Animation *animation, bool finished, void *
   prv_set_day_sep_timer(data);
 }
 
-static void prv_up_down_click_handler(ClickRecognizerRef recognizer, void *context) {
+PBL_T_STATIC void prv_up_down_click_handler(ClickRecognizerRef recognizer, void *context) {
   TimelineAppData *data = context;
 
   prv_inactive_timer_refresh(data);
 
   ButtonId button = click_recognizer_get_button_id(recognizer);
-  const bool next =
-      (button == BUTTON_ID_UP) ^ (data->timeline_model.direction == TimelineIterDirectionFuture);
+  const bool scroll_up = data->timeline_layer.scroll_direction == TimelineScrollDirectionUp;
+  const bool next = (button == BUTTON_ID_UP) == scroll_up;
 
   // We want to know if it was stationary before transitioning
   const bool was_stationary = (data->state == TimelineAppStateStationary);
@@ -614,7 +626,7 @@ static void prv_up_down_click_handler(ClickRecognizerRef recognizer, void *conte
   if (next) {
     if (!timeline_model_iter_next(&new_idx, &has_new)) {
       prv_set_state(data, TimelineAppStateStationary);
-      goto done;
+      return;
     }
     if (has_new) {
       timeline_layer_set_next_item(&data->timeline_layer, new_idx);
@@ -627,7 +639,7 @@ static void prv_up_down_click_handler(ClickRecognizerRef recognizer, void *conte
       } else {
         prv_exit(data);
       }
-      goto done;
+      return;
     }
     if (has_new) {
       timeline_layer_set_prev_item(&data->timeline_layer, new_idx);
@@ -663,11 +675,6 @@ static void prv_up_down_click_handler(ClickRecognizerRef recognizer, void *conte
 
   data->current_animation = move_animation;
   animation_schedule(move_animation);
-
-done:
-  if (data->timeline_model.direction == TimelineIterDirectionPast) {
-  } else {
-  }
 }
 
 static void prv_click_config_provider(void *context) {
@@ -777,7 +784,7 @@ static void prv_intro_anim_stopped(Animation *anim, bool finished, void *context
 #endif
     prv_set_day_sep_timer(data);
   } else {
-    GPoint direction = GPoint(0, -1);
+    GPoint direction = GPoint(0, -data->timeline_layer.move_delta);
     Animation *layer_bounce =
         timeline_layer_create_bounce_back_animation(&data->timeline_layer, direction);
     data->current_animation = layer_bounce;
@@ -1027,8 +1034,8 @@ static void PBL_NOINLINE prv_setup_peek(TimelineAppData *data) {
 #elif ANIMATION_SLIDE
     GRect frame;
     layer_get_frame(&data->timeline_layer.day_separator.layer, &frame);
-    const bool is_future = (s_app_data->timeline_model.direction == TimelineIterDirectionFuture);
-    frame.origin.y += is_future ? PBL_DISPLAY_HEIGHT : -PBL_DISPLAY_HEIGHT;
+    const bool up = data->timeline_layer.scroll_direction == TimelineScrollDirectionUp;
+    frame.origin.y += up ? -PBL_DISPLAY_HEIGHT : PBL_DISPLAY_HEIGHT;
     timeline_layer_set_day_sep_frame(&data->timeline_layer, &frame);
 #endif
     focus_handler = prv_open_did_focus_handler;
@@ -1071,17 +1078,11 @@ PBL_T_STATIC void prv_init_peek_layer(TimelineAppData *data) {
 
 static void prv_timeline_window_load(Window *window) {
   TimelineLayer *timeline_layer = &s_app_data->timeline_layer;
-  TimelineScrollDirection scroll_direction;
-  if (s_app_data->timeline_model.direction == TimelineIterDirectionPast) {
-    scroll_direction = TimelineScrollDirectionUp;
-  } else {
-    scroll_direction = TimelineScrollDirectionDown;
-  }
 
   window_set_background_color(window, GColorWhite);
 
   // timeline layer
-  timeline_layer_init(timeline_layer, &window->layer.bounds, scroll_direction);
+  timeline_layer_init(timeline_layer, &window->layer.bounds, s_app_data->timeline_model.direction);
   timeline_layer_set_sidebar_color(
       timeline_layer, PBL_IF_COLOR_ELSE(prv_get_sidebar_color(s_app_data), GColorLightGray));
   timeline_layer_set_layouts_hidden(timeline_layer, true); // hide until the peek is over
@@ -1202,6 +1203,12 @@ static bool PBL_NOINLINE prv_setup_timeline_app(void) {
     .context = data,
   };
   pbl_wire_subscribe(&data->blob_db_subscriber);
+  data->prefs_subscriber = (struct pbl_wire_subscriber){
+    .chan = &prefs_chan,
+    .fn = prv_pref_change_handler,
+    .context = data,
+  };
+  pbl_wire_subscribe(&data->prefs_subscriber);
 
   const TimelineArgs *args = process_manager_get_current_process_args();
   Uuid app_uuid;
@@ -1296,6 +1303,7 @@ static void PBL_NOINLINE prv_deinit(void) {
 
   pbl_wire_unsubscribe(&s_app_data->focus_subscriber);
   pbl_wire_unsubscribe(&s_app_data->blob_db_subscriber);
+  pbl_wire_unsubscribe(&s_app_data->prefs_subscriber);
 
   timeline_layer_deinit(&s_app_data->timeline_layer);
   timeline_model_deinit();
@@ -1308,6 +1316,10 @@ static void prv_main(void) {
   app_event_loop();
 
   prv_deinit();
+}
+
+ButtonId timeline_get_past_button(void) {
+  return timeline_prefs_get_future_up_past_down() ? BUTTON_ID_DOWN : BUTTON_ID_UP;
 }
 
 const PebbleProcessMd *timeline_get_app_info() {

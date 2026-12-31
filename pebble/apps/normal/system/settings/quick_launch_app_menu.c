@@ -13,6 +13,7 @@
 #include <pebble/apps/system/settings/quick_launch.h>
 #include <pebble/apps/system/settings/quick_launch_setup_menu.h>
 #include <pebble/apps/system/timeline/timeline.h>
+#include <pebble/apps/system_app_ids.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/shell/prefs.h>
@@ -21,6 +22,7 @@
 
 typedef struct {
   AppMenuDataSource data_source;
+  AppInstallId current_app;
   ButtonId button;
   bool is_tap;
   QuickLaunchMenuCategory category;
@@ -54,9 +56,6 @@ static int prv_choice(AppInstallId install_id, uint16_t app_index) {
 
 static bool prv_app_filter_callback(struct AppMenuDataSource *source, AppInstallEntry *entry) {
   QuickLaunchAppMenuData *data = (QuickLaunchAppMenuData *)source->callback_context;
-  const Uuid timeline_future_uuid = TIMELINE_UUID_INIT;
-  const Uuid timeline_past_uuid = TIMELINE_PAST_UUID_INIT;
-  const Uuid timeline_full_uuid = TIMELINE_FULL_UUID_INIT;
 
   if (app_install_entry_is_watchface(entry)) {
     return false; // Skip watchfaces
@@ -72,25 +71,11 @@ static bool prv_app_filter_callback(struct AppMenuDataSource *source, AppInstall
     return false;
   }
 
-  // For tap buttons, filter Timeline apps based on button
-  if (data->is_tap) {
-    if (data->button == BUTTON_ID_UP) {
-      // Tap Up: Only show Timeline Past, hide Timeline Future and Timeline Full
-      if (uuid_equal(&entry->uuid, &timeline_future_uuid)) {
-        return false;
-      }
-      if (uuid_equal(&entry->uuid, &timeline_full_uuid)) {
-        return false;
-      }
-    } else if (data->button == BUTTON_ID_DOWN) {
-      // Tap Down: Only show Timeline Future, hide Timeline Past and Timeline Full
-      if (uuid_equal(&entry->uuid, &timeline_past_uuid)) {
-        return false;
-      }
-      if (uuid_equal(&entry->uuid, &timeline_full_uuid)) {
-        return false;
-      }
-    }
+  // Keep an existing binding selectable when the Timeline direction changes.
+  if (data->is_tap && entry->install_id != data->current_app) {
+    const AppInstallId opposite =
+        data->button == timeline_get_past_button() ? APP_ID_TIMELINE : APP_ID_TIMELINE_PAST;
+    return entry->install_id != opposite && entry->install_id != APP_ID_TIMELINE_FULL;
   }
 
   return true;
@@ -160,6 +145,8 @@ void quick_launch_app_menu_window_push(ButtonId button, bool is_tap,
                                        QuickLaunchMenuCategory category, Window *parent) {
   QuickLaunchAppMenuData *data = app_zalloc_check(sizeof(*data));
   data->button = button;
+  data->current_app =
+      is_tap ? quick_launch_single_click_get_app(button) : quick_launch_get_app(button);
   data->is_tap = is_tap;
   data->category = category;
   data->parent = parent;
@@ -174,15 +161,13 @@ void quick_launch_app_menu_window_push(ButtonId button, bool is_tap,
                             },
                             data);
 
-  const AppInstallId install_id =
-      is_tap ? quick_launch_single_click_get_app(button) : quick_launch_get_app(button);
   const uint16_t app_index =
-      app_menu_data_source_get_index_of_app_with_install_id(&data->data_source, install_id);
+      app_menu_data_source_get_index_of_app_with_install_id(&data->data_source, data->current_app);
 
   GColor highlight_bg = shell_prefs_get_theme_highlight_color();
   const OptionMenuConfig config = {
     .title = pbl_i18n_get(s_category_titles[category], data),
-    .choice = prv_choice(install_id, app_index),
+    .choice = prv_choice(data->current_app, app_index),
     .status_colors =
         {
           GColorWhite,

@@ -8,6 +8,16 @@
 
 PBL_WEAK struct pbl_wire_channel prefs_chan;
 
+static bool s_timeline_future_up_past_down;
+
+PBL_WEAK bool timeline_prefs_get_future_up_past_down(void) {
+  return s_timeline_future_up_past_down;
+}
+
+PBL_WEAK void timeline_prefs_set_future_up_past_down(bool enabled) {
+  s_timeline_future_up_past_down = enabled;
+}
+
 static bool s_clock_24h;
 
 bool PBL_WEAK shell_prefs_get_clock_24h_style(void) {

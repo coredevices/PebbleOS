@@ -111,6 +111,7 @@ static const char *s_syncable_settings[] = {
   "darkModeSchedule",
 
   // Timeline preferences
+  "timelineFutureUpPastDown",
   "timelineQuickViewEnabled",
   "timelineQuickViewBeforeTimeMin",
 #if TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED

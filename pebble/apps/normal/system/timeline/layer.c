@@ -31,6 +31,7 @@
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/timeline_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/shell/prefs.h>
 #include <pebble/ui/kino/layer.h>
 #include <pebble/ui/system_icons.h>
 #include <pebble/ui/system_ui.h>
@@ -273,22 +274,22 @@ void timeline_layer_get_icon_frame(TimelineLayer *layer, int index, GRect *icon_
 
 static void prv_get_end_of_timeline_frame(TimelineLayer *layer, int index, GRect *frame) {
   prv_get_indicator_frame(layer, index, frame);
-  const bool is_future = (layer->scroll_direction == TimelineScrollDirectionDown);
+  const bool down = layer->scroll_direction == TimelineScrollDirectionDown;
   const TimelineLayerStyle *style = prv_get_style();
   const TimelineLayerStyle *display_style = prv_get_display_style();
   gpoint_add_eq(&frame->origin,
-                GPoint(style->fin_offset_x, is_future ? display_style->future_fin_offset_y
-                                                      : display_style->past_fin_offset_y));
+                GPoint(style->fin_offset_x, down ? display_style->future_fin_offset_y
+                                                 : display_style->past_fin_offset_y));
   prv_inset_rect_for_sidebar(frame, PBL_IF_RECT_ELSE(style->sidebar_width, 0));
 }
 
 static void prv_get_day_sep_frame(TimelineLayer *layer, int index, GRect *frame) {
   prv_get_indicator_frame(layer, index, frame);
-  const bool is_future = (layer->scroll_direction == TimelineScrollDirectionDown);
+  const bool down = layer->scroll_direction == TimelineScrollDirectionDown;
   const TimelineLayerStyle *style = prv_get_style();
   const TimelineLayerStyle *display_style = prv_get_display_style();
-  frame->origin.y += is_future ? display_style->future_day_sep_dot_offset_y
-                               : display_style->past_day_sep_dot_offset_y;
+  frame->origin.y +=
+      down ? display_style->future_day_sep_dot_offset_y : display_style->past_day_sep_dot_offset_y;
   // Remove the built-in margins and subtract the sidebar
   frame->origin.x -= style->left_margin;
   frame->size.w += (style->left_margin + style->right_margin);
@@ -751,7 +752,7 @@ static void prv_update_proc(struct Layer *layer, GContext *ctx) {
   };
 
   if (timeline_layer->scroll_direction == TimelineScrollDirectionUp) {
-    // arrow is in a different position for past & future, but only on rectangular displays
+    // On rectangular displays the arrow follows the selected pin below the preview.
     gpath_move_to(
         &arrow_path,
         PBL_IF_RECT_ELSE(GPoint(0, (style->thin_pin_height + style->past_thin_pin_margin)),
@@ -982,8 +983,21 @@ void timeline_layer_set_layouts_hidden(TimelineLayer *layer, bool hidden) {
   layer_set_hidden((Layer *)&layer->end_of_timeline, hidden);
 }
 
+bool timeline_layer_update_scroll_direction(TimelineLayer *layer) {
+  const bool down = layer->is_future != timeline_prefs_get_future_up_past_down();
+  const TimelineScrollDirection direction =
+      down ? TimelineScrollDirectionDown : TimelineScrollDirectionUp;
+  const bool changed = layer->scroll_direction != direction;
+  layer->scroll_direction = direction;
+  // Preserve the last movement when returning from a day separator.
+  if (changed || !layer->move_delta) {
+    layer->move_delta = prv_get_scroll_delta(layer);
+  }
+  return changed;
+}
+
 void timeline_layer_init(TimelineLayer *layer, const GRect *frame_ref,
-                         TimelineScrollDirection scroll_direction) {
+                         TimelineDirection direction) {
   *layer = (TimelineLayer){};
   // timeline layer
   layer_init(&layer->layer, frame_ref);
@@ -995,8 +1009,8 @@ void timeline_layer_init(TimelineLayer *layer, const GRect *frame_ref,
   // The arrow is inverted on round, so hide it by extending the width of the sidebar
   layer->sidebar_width = frame_ref->size.w + PBL_IF_ROUND_ELSE(style->sidebar_arrow_size.w, 0);
   // layouts
-  layer->scroll_direction = scroll_direction;
-  layer->move_delta = prv_get_scroll_delta(layer);
+  layer->is_future = direction == TimelineIterDirectionFuture;
+  timeline_layer_update_scroll_direction(layer);
   // layouts layer - contains all the pin
   layer_init(&layer->layouts_layer, &(GRect){.size = frame_ref->size});
   layer_set_clips(&layer->layouts_layer, false);

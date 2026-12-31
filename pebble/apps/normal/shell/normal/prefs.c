@@ -332,6 +332,9 @@ static HeartRatePreferences s_activity_hr_preferences = ACTIVITY_HEART_RATE_DEFA
 #define PREF_KEY_TIMELINE_SETTINGS_OPENED "timelineSettingsOpened"
 static uint8_t s_timeline_settings_opened = 0;
 
+#define PREF_KEY_TIMELINE_FUTURE_UP_PAST_DOWN "timelineFutureUpPastDown"
+static bool s_timeline_future_up_past_down = false;
+
 #define PREF_KEY_TIMELINE_PEEK_ENABLED "timelineQuickViewEnabled"
 static bool s_timeline_peek_enabled = true;
 
@@ -894,6 +897,11 @@ static bool prv_set_s_activity_spo2_preferences(ActivitySpO2Settings *new_settin
 
 static uint8_t prv_set_s_timeline_settings_opened(uint8_t *version) {
   s_timeline_settings_opened = *version;
+  return true;
+}
+
+static bool prv_set_s_timeline_future_up_past_down(bool *enabled) {
+  s_timeline_future_up_past_down = *enabled;
   return true;
 }
 
@@ -2413,6 +2421,14 @@ void timeline_prefs_set_settings_opened(uint8_t version) {
 
 uint8_t timeline_prefs_get_settings_opened(void) {
   return s_timeline_settings_opened;
+}
+
+void timeline_prefs_set_future_up_past_down(bool enabled) {
+  prv_pref_set(PREF_KEY_TIMELINE_FUTURE_UP_PAST_DOWN, &enabled, sizeof(enabled));
+}
+
+bool timeline_prefs_get_future_up_past_down(void) {
+  return s_timeline_future_up_past_down;
 }
 
 void timeline_peek_prefs_set_enabled(bool enabled) {

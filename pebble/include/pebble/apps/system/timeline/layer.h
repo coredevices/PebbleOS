@@ -64,6 +64,7 @@ typedef struct {
   int move_delta;
   Animation *animation;
   RelationshipBarLayer relbar_layer;
+  bool is_future;
   bool animating_intro_or_exit;
 } TimelineLayer;
 
@@ -118,9 +119,11 @@ Animation *timeline_layer_create_day_sep_hide(TimelineLayer *timeline_layer);
 //! Initialize a timeline layer
 //! @param layer a pointer to the TimelineLayer to initialize
 //! @param frame the frame with which to initialize the layer
-//! @param scroll_direction the direction to scroll for the next item
-void timeline_layer_init(TimelineLayer *layer, const GRect *frame,
-                         TimelineScrollDirection scroll_direction);
+//! @param direction the chronological direction of the timeline model
+void timeline_layer_init(TimelineLayer *layer, const GRect *frame, TimelineDirection direction);
+
+//! Apply the navigation preference. Returns true when the visible pins need repositioning.
+bool timeline_layer_update_scroll_direction(TimelineLayer *layer);
 
 //! Sets the sidebar color
 void timeline_layer_set_sidebar_color(TimelineLayer *timeline_layer, GColor color);

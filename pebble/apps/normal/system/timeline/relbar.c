@@ -5,8 +5,6 @@
 
 #include <stdint.h>
 
-#include <pbl/logging/logging.h>
-
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/apps/system/timeline/animations.h>
@@ -94,10 +92,11 @@ static int prv_get_line_length(TimelineLayer *timeline_layer, GRect *first_icon_
                                GRect *second_icon_frame_out) {
   GRect first_icon_frame;
   GRect second_icon_frame;
-  timeline_layer_get_icon_frame(timeline_layer, TIMELINE_LAYER_FIRST_VISIBLE_LAYOUT,
-                                &first_icon_frame);
-  timeline_layer_get_icon_frame(timeline_layer, TIMELINE_LAYER_FIRST_VISIBLE_LAYOUT + 1,
-                                &second_icon_frame);
+  // Draw from top to bottom even when the later event is above the current one.
+  const int current = TIMELINE_LAYER_FIRST_VISIBLE_LAYOUT;
+  const bool down = timeline_layer->scroll_direction == TimelineScrollDirectionDown;
+  timeline_layer_get_icon_frame(timeline_layer, down ? current : current + 1, &first_icon_frame);
+  timeline_layer_get_icon_frame(timeline_layer, down ? current + 1 : current, &second_icon_frame);
   if (first_icon_frame_out) {
     *first_icon_frame_out = first_icon_frame;
   }
@@ -433,10 +432,7 @@ static void prv_draw_rel_bar_overlap(TimelineLayer *timeline_layer, GContext *ct
 static void prv_update_proc(Layer *layer, GContext *ctx) {
   RelationshipBarLayer *relbar_layer = (RelationshipBarLayer *)layer;
   TimelineLayer *timeline_layer = (TimelineLayer *)relbar_layer->timeline_layer;
-  // Don't draw the relationship bars if they are meant to be hidden
-  // Currently drawing relationship bar for future only - no plan for past
-  if (layer_get_hidden(&relbar_layer->layer) ||
-      (timeline_layer->scroll_direction == TimelineScrollDirectionUp)) {
+  if (layer_get_hidden(&relbar_layer->layer)) {
     return;
   }
 
@@ -486,24 +482,16 @@ void prv_rel_bar_show(void *context) {
   layer_mark_dirty((Layer *)layer);
 }
 
-#define TIMELINE_NUM_REL_BARS (TIMELINE_NUM_VISIBLE_ITEMS + 1)
 static void prv_update_rel_bars(TimelineLayer *layer) {
-  // Store prev, current, and next item relationship bar types
-  RelationshipBarType rel_bar_types[TIMELINE_NUM_REL_BARS];
+  RelationshipBarLayer *bars = &layer->relbar_layer;
+  bars->prev_rel_bar.rel_bar_type = bars->curr_rel_bar.rel_bar_type;
 
-  layer->relbar_layer.prev_rel_bar.rel_bar_type = layer->relbar_layer.curr_rel_bar.rel_bar_type;
-
-  for (int index = 0; index < TIMELINE_NUM_REL_BARS; index++) {
-    if (layer->layouts_info[index]) {
-      rel_bar_types[index] =
-          prv_get_pin_relationship(layer->layouts_info[index], layer->layouts_info[index + 1]);
-    }
-  }
-  layer->relbar_layer.curr_rel_bar.rel_bar_type = rel_bar_types[1];
-  if (layer->layouts_info[1]) {
-    PBL_LOG_DBG("Current rel bar %d, duration %" PRIu32, rel_bar_types[1],
-                layer->layouts_info[1]->duration_s);
-  }
+  // Compare upcoming events in chronological order, regardless of which is drawn on top.
+  const int current = TIMELINE_LAYER_FIRST_VISIBLE_LAYOUT;
+  bars->curr_rel_bar.rel_bar_type =
+      layer->is_future
+          ? prv_get_pin_relationship(layer->layouts_info[current], layer->layouts_info[current + 1])
+          : RelationshipBarTypeNone;
 }
 
 /////////////////////////////////////////
