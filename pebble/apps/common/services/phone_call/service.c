@@ -38,6 +38,8 @@ PBL_LOG_MODULE_DEFINE(service_phone_call, CONFIG_SERVICE_PHONE_CALL_LOG_LEVEL);
 //! - The phone tells its calls there, and the watch answers, declines and hangs up there too.
 //! - What the other sources tell of the same call only gives who calls. A call they are the only
 //!   ones to tell, as some apps make, is shown from them once hands-free had its time to tell it.
+//! - The phone tells the call before who calls, so it is only shown once the name is known, or
+//!   with the number, if any, after a while.
 
 static bool s_call_in_progress = false;
 static PhoneCallSource s_call_source;
@@ -75,8 +77,11 @@ static bool prv_source_needs_mobile_app(PhoneCallSource source) {
 #ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
 // How long hands-free has to tell a call another source told first
 #define HANDSFREE_WAIT_MS 1500
+// How long the name of who calls over hands-free has to be told
+#define NAME_WAIT_MS 2000
 
-// The incoming call of another source that waits for hands-free to tell it too
+// The incoming call not shown yet: one of another source that waits for hands-free to tell it too,
+// or one of hands-free that waits for the name of who calls
 static PebblePhoneEvent s_held_event;
 static EventedTimerID s_held_timer = EVENTED_TIMER_INVALID_ID;
 // Another source gave who calls, which hands-free only replaces with a name
@@ -90,6 +95,18 @@ static bool prv_is_holding(void) {
   return s_held_timer != EVENTED_TIMER_INVALID_ID;
 }
 
+static bool prv_is_holding_handsfree(void) {
+  return prv_is_holding() && (s_held_event.source == PhoneCallSource_Handsfree);
+}
+
+static bool prv_caller_is_known(const PebblePhoneCaller *caller) {
+  return caller && !caller->unknown;
+}
+
+static bool prv_caller_has_name(const PebblePhoneCaller *caller) {
+  return prv_caller_is_known(caller) && caller->name;
+}
+
 static void prv_drop_held(void) {
   if (!prv_is_holding()) {
     return;
@@ -101,35 +118,108 @@ static void prv_drop_held(void) {
   s_held_event.caller = nullptr;
 }
 
-// Hands-free did not tell the call: it is the one of its source alone
-static void prv_held_timeout(void *data) {
+static void prv_show_held(void) {
+  evented_timer_cancel(s_held_timer);
   s_held_timer = EVENTED_TIMER_INVALID_ID;
   prv_handle_incoming_call(&s_held_event);
   phone_call_util_destroy_caller(s_held_event.caller);
   s_held_event.caller = nullptr;
 }
 
-static void prv_hold(const PebblePhoneEvent *event) {
-  prv_drop_held();
-  s_held_event = *event;
-  s_held_timer =
-      evented_timer_register(HANDSFREE_WAIT_MS, false /* repeating */, prv_held_timeout, nullptr);
+// Hands-free did not tell the call, which is the one of its source alone, or nobody told the name
+static void prv_held_timeout(void *data) {
+  s_held_timer = EVENTED_TIMER_INVALID_ID;
+  prv_show_held();
 }
 
-static void prv_show_caller_from_other_source(PebblePhoneCaller *caller) {
-  if (caller) {
-    s_caller_from_other_source = true;
-    phone_ui_handle_caller_id(caller);
+static void prv_hold(const PebblePhoneEvent *event, uint32_t wait_ms) {
+  prv_drop_held();
+  s_held_event = *event;
+  s_held_timer = evented_timer_register(wait_ms, false /* repeating */, prv_held_timeout, nullptr);
+}
+
+static void prv_set_held_caller(PebblePhoneCaller *caller) {
+  phone_call_util_destroy_caller(s_held_event.caller);
+  s_held_event.caller = caller;
+}
+
+//! Shows the held hands-free call, with who calls as another source told.
+static void prv_show_held_from_other_source(PebblePhoneCaller *caller) {
+  prv_set_held_caller(caller);
+  prv_show_held();
+  s_caller_from_other_source = true;
+}
+
+static void prv_handle_handsfree_incoming(const PebblePhoneEvent *event) {
+  // Another source may have told this call first, with who calls
+  PebblePhoneCaller *other = nullptr;
+
+  if (prv_is_holding() && prv_caller_is_known(s_held_event.caller)) {
+    other = s_held_event.caller;
+    s_held_event.caller = nullptr;
+  }
+
+  prv_hold(event, NAME_WAIT_MS);
+  if (other) {
+    prv_show_held_from_other_source(other);
+  } else if (prv_caller_has_name(event->caller)) {
+    prv_show_held();
+  }
+}
+
+//! Sorts out what comes while a hands-free call waits for the name of who calls.
+//! @return true if the event is dealt with, and its caller with it
+static bool prv_handle_event_while_waiting_for_name(const PebblePhoneEvent *event) {
+  if (event->source != PhoneCallSource_Handsfree) {
+    // These tell the name, or the number if there is none
+    if ((event->type == PhoneEventType_Incoming) && prv_caller_is_known(event->caller)) {
+      prv_show_held_from_other_source(event->caller);
+    } else {
+      phone_call_util_destroy_caller(event->caller);
+    }
+    return true;
+  }
+
+  switch (event->type) {
+    case PhoneEventType_CallerID:
+      if (!prv_caller_is_known(event->caller)) {
+        phone_call_util_destroy_caller(event->caller);
+        return true;
+      }
+      prv_set_held_caller(event->caller);
+      if (prv_caller_has_name(event->caller)) {
+        prv_show_held();
+      }
+      return true;
+    case PhoneEventType_Start:
+      // Answered on the phone
+      prv_show_held();
+      return false;
+    case PhoneEventType_End:
+    case PhoneEventType_Disconnect:
+    case PhoneEventType_Hide:
+      prv_drop_held();
+      return true;
+    default:
+      return false;
   }
 }
 
 //! Sorts out what the other sources tell while hands-free is connected.
 //! @return true if the event is dealt with, and its caller with it
 static bool prv_handle_event_beside_handsfree(const PebblePhoneEvent *event) {
+  if (prv_is_holding_handsfree()) {
+    return prv_handle_event_while_waiting_for_name(event);
+  }
+
   if (event->source == PhoneCallSource_Handsfree) {
     // The call in progress stays with the source that told it first
     if (s_call_in_progress && !prv_call_is_handsfree()) {
       phone_call_util_destroy_caller(event->caller);
+      return true;
+    }
+    if ((event->type == PhoneEventType_Incoming) && !s_call_in_progress) {
+      prv_handle_handsfree_incoming(event);
       return true;
     }
     return false;
@@ -137,8 +227,10 @@ static bool prv_handle_event_beside_handsfree(const PebblePhoneEvent *event) {
 
   if (s_call_in_progress && prv_call_is_handsfree()) {
     // Once the call is in course, another one told is a call that waits
-    if (event->type == PhoneEventType_Incoming && !s_handsfree_call_started) {
-      prv_show_caller_from_other_source(event->caller);
+    if (event->type == PhoneEventType_Incoming && !s_handsfree_call_started &&
+        prv_caller_is_known(event->caller)) {
+      s_caller_from_other_source = true;
+      phone_ui_handle_caller_id(event->caller);
     }
     phone_call_util_destroy_caller(event->caller);
     return true;
@@ -157,7 +249,7 @@ static bool prv_handle_event_beside_handsfree(const PebblePhoneEvent *event) {
 
   if ((event->type == PhoneEventType_Incoming) && !s_call_in_progress &&
       bt_handsfree_is_connected()) {
-    prv_hold(event);
+    prv_hold(event, HANDSFREE_WAIT_MS);
     return true;
   }
 
@@ -255,11 +347,6 @@ static void prv_handle_incoming_call(const PebblePhoneEvent *event) {
 #ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
   s_caller_from_other_source = false;
   s_handsfree_call_started = false;
-  if (prv_call_is_handsfree() && prv_is_holding()) {
-    // Another source told this call first, with who calls
-    prv_show_caller_from_other_source(s_held_event.caller);
-    prv_drop_held();
-  }
 #endif
 }
 
@@ -335,7 +422,8 @@ static void prv_handle_caller_id(PebblePhoneEvent *event) {
   if (s_call_in_progress) {
 #ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
     // A number does not replace what another source gave, which may be a name
-    if (s_caller_from_other_source && (!event->caller || !event->caller->name)) {
+    if (!prv_caller_is_known(event->caller) ||
+        (s_caller_from_other_source && !event->caller->name)) {
       return;
     }
 #endif
@@ -349,6 +437,9 @@ PBL_T_STATIC void prv_handle_phone_event(void *data) {
   PebblePhoneEvent event = *(const PebblePhoneEvent *)data;
 
   if (!alerts_should_notify_for_type(AlertPhoneCall)) {
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+    prv_drop_held();
+#endif
     prv_handle_call_end(true /* disconnected */);
     phone_call_util_destroy_caller(event.caller);
     return;

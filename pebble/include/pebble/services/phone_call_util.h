@@ -14,13 +14,15 @@ typedef struct PebblePhoneCaller {
   char *number;
   /** Caller name, kernel heap allocated, or NULL. */
   char *name;
+  /** Neither was given: the name is the localized "Unknown". */
+  bool unknown;
 } PebblePhoneCaller;
 
 /**
  * @brief Create a caller to pass in a phone event.
  *
  * The strings are copied to the kernel heap. When both are NULL or empty, the name is set to the
- * localized "Unknown".
+ * localized "Unknown" and the caller is marked as unknown.
  *
  * @param number Phone number, or NULL.
  * @param name Caller name, or NULL.
