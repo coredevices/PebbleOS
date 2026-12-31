@@ -83,10 +83,10 @@ initialisers are complete and `pbl_kernel_init()` returns at once.
 
 ## Cortex-M arch
 
-The saved context keeps the layout of the FreeRTOS port: CONTROL, r4-r11,
-PSPLIM on ARMv8-M, EXC_RETURN, then the hardware frame, with s16-s31 in
-between when the FP context is active. Core dumps and the fault handler
-read that layout unchanged. PendSV saves the context, makes `sched_next` the
+The hardware frame stays on the thread's stack. The rest of the saved
+context, CONTROL, r4-r11, PSPLIM on ARMv8-M, EXC_RETURN and, when the FP
+context is active, s16-s31, goes to the thread's struct, out of reach of
+unprivileged threads. PendSV saves the context, makes `sched_next` the
 current thread under BASEPRI, rewrites the four per-thread MPU regions through the RBAR
 alias registers and restores. Supervisor calls keep the port's numbers: 0
 starts the scheduler, 1 yields, 2 raises privilege. SVC 2 is honoured only
