@@ -105,6 +105,9 @@ extern const struct pbl_uart *const QEMU_UART;
 /** @brief The board's port to a host Bluetooth controller, with @c CONFIG_BT_HCI_UART. */
 extern const struct pbl_uart *const BT_HCI_UART;
 
+/** @brief The board's port to an external Bluetooth host, H4 to the board's controller. */
+extern const struct pbl_uart *const BT_HCI_HOST_UART;
+
 /**
  * @brief Set a port up as an early console, for polled transmission before its device init.
  *

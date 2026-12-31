@@ -1,0 +1,9 @@
+description: The board's Bluetooth controller to an external host, H4 over a UART
+expect:
+  - 'hci_uart: controller up, H4 on the host UART at \d+ baud'
+roles:
+  - bt_hci
+  - bt_hci_host_uart
+integration:
+  - nrf54l15dk/cpuapp
+  - nrf54lm20dk/cpuapp

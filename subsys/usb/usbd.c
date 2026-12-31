@@ -883,13 +883,17 @@ static int prv_standard(uint8_t **data, uint16_t *len) {
   }
 }
 
-// A class or vendor request to an interface, for its function
+// A class or vendor request to an interface, or a class one to the device naming an interface,
+// as Bluetooth hosts send commands, for its function
 static int prv_function_request(const struct pbl_usbd_function **fn, uint8_t **data,
                                 uint16_t *len) {
   struct pbl_usb_setup *setup = &s_ctrl.setup;
+  uint8_t recip = setup->bmRequestType & PBL_USB_RECIP_MASK;
   uint8_t local;
 
-  if ((setup->bmRequestType & PBL_USB_RECIP_MASK) != PBL_USB_RECIP_INTERFACE) {
+  if (recip != PBL_USB_RECIP_INTERFACE &&
+      !(recip == PBL_USB_RECIP_DEVICE &&
+        (setup->bmRequestType & PBL_USB_TYPE_MASK) == PBL_USB_TYPE_CLASS)) {
     return -ENOTSUP;
   }
 

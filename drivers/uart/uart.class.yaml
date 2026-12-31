@@ -9,5 +9,6 @@ provides:
   uart: "&{sym}"
 roles:
   bt_hci_uart: BT_HCI_UART
+  bt_hci_host_uart:
   console_uart:
   qemu_uart:
