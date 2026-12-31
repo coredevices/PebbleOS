@@ -236,8 +236,9 @@ uint16_t time_ms(time_t *tloc, uint16_t *out_ms) {
   return 0;
 }
 
-void clock_copy_time_string(char *buffer, uint8_t size) {
+size_t clock_copy_time_string_timestamp(char *buffer, uint8_t size, time_t timestamp) {
   strncpy(buffer, "12:00 PM", size);
+  return strlen(buffer);
 }
 
 // Mirror the real system theme font table for the default content size, so

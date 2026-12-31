@@ -117,11 +117,13 @@ void clock_get_until_time(char *buffer, int buf_size, time_t timestamp, int max_
   }
 }
 
-void clock_copy_time_string(char *buffer, uint8_t buf_size) {
+size_t clock_copy_time_string_timestamp(char *buffer, uint8_t buf_size, time_t timestamp) {
   if (buffer) {
     strncpy(buffer, "12:00 PM", buf_size);
     buffer[buf_size - 1] = '\0';
+    return strlen(buffer);
   }
+  return 0;
 }
 
 //! This function overrides the implementation in swap_layer.c as a way of providing the data

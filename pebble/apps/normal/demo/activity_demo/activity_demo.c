@@ -61,7 +61,7 @@ static void prv_convert_seconds_to_time(uint32_t secs_after_midnight, char *text
   uint32_t minutes_after_midnight = secs_after_midnight / PBL_SEC_PER_MIN;
   uint32_t hour = minutes_after_midnight / PBL_MIN_PER_HOUR;
   uint32_t minute = minutes_after_midnight % PBL_MIN_PER_HOUR;
-  snprintf(text, text_len, "%d:%02d", (int)hour, (int)minute);
+  snprintf(text, text_len, "%02d:%02d", (int)hour, (int)minute);
 }
 
 // -----------------------------------------------------------------------------------------

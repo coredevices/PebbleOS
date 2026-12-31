@@ -669,7 +669,7 @@ static void prv_start_up_to_card(void) {
   s_list->fly_dest = GRect(EV_ICON_X(W), EV_ICON_Y, EV_ICON_SIZE, EV_ICON_SIZE);
   // Must match the status line the card shows when it takes over, or the line visibly changes.
 #if PBL_ROUND
-  clock_copy_time_string(s_list->fly_status, sizeof(s_list->fly_status));
+  clock_copy_time_string_timestamp(s_list->fly_status, sizeof(s_list->fly_status), pbl_realtime());
 #else
   s_list->fly_status[0] = '\0';
   if (s_list->num_days > 0) { // the card shows "Last updated ..." for its first 2s
@@ -2101,7 +2101,7 @@ static void prv_canvas_draw_round_5day(Layer *layer, GContext *ctx) {
     static time_t s_time_min = -1;
     const time_t cur_min = time(nullptr) / 60;
     if (cur_min != s_time_min) {
-      clock_copy_time_string(s_time_str, sizeof(s_time_str));
+      clock_copy_time_string_timestamp(s_time_str, sizeof(s_time_str), time(nullptr));
       s_time_min = cur_min;
     }
     GFont sb_font = fonts_get_system_font(FONT_KEY_GOTHIC_18);

@@ -8,5 +8,5 @@
 
 // As the application's, through what tests override
 PBL_WEAK void graphics_clock_copy_time_string(char *buffer, size_t size) {
-  clock_copy_time_string(buffer, size);
+  clock_copy_time_string_timestamp(buffer, size, 0);
 }

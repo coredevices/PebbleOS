@@ -125,7 +125,7 @@ void expanded_view_reset(void) {
 
 static void prv_fmt_hhmm(char *out, size_t n, int h24, int mm) {
   if (clock_is_24h_style()) {
-    snprintf(out, n, "%d:%02d", h24, mm);
+    snprintf(out, n, "%02d:%02d", h24, mm);
   } else {
     int h12 = h24 % 12;
     if (h12 == 0)

@@ -134,8 +134,9 @@ size_t clock_format_time(char *buffer, uint8_t size, int16_t hours, int16_t minu
 
 /**
  * @ingroup services_clock
- * @brief Same as clock_copy_time_string(), for a given timestamp.
+ * @brief Format a timestamp for the firmware UI according to the user's 12h/24h preference.
  *
+ * Example results: "7:30 AM" or "07:30".
  * @param[out] buffer Output buffer.
  * @param size Size of @p buffer.
  * @param timestamp Time to format.
@@ -147,7 +148,7 @@ size_t clock_copy_time_string_timestamp(char *buffer, uint8_t size, time_t times
  * @brief Copies a time string into the buffer, formatted according to the user's time display
  * preferences (such as 12h/24h time).
  *
- * Example results: "7:30" or "15:00".
+ * Example results: "7:30 AM" or "15:00".
  * @note AM/PM are also outputted with the time if the user's preference is 12h time.
  * @param[out] buffer A pointer to the buffer to copy the time string into
  * @param size The maximum size of buffer
@@ -156,7 +157,7 @@ void clock_copy_time_string(char *buffer, uint8_t size);
 
 /**
  * @ingroup services_clock
- * @brief Format a time as "7:30" or "15:00" depending on the user's 12h/24h preference.
+ * @brief Format a time as "7:30" or "07:30" depending on the user's 12h/24h preference.
  *
  * AM/PM is not included; see clock_get_time_word(). Leading whitespace is stripped.
  *
