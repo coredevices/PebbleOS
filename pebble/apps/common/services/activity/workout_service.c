@@ -51,7 +51,7 @@ typedef struct CurrentWorkoutData {
 
   int32_t duration_s;
   int32_t steps;
-  int32_t distance_m;
+  int32_t distance_mm;
   // Pace
   // Active calories estimated from distance and from heart rate; the larger is reported, since
   // steps miss non-stepping effort and heart rate can be missing.
@@ -208,7 +208,7 @@ static void prv_handle_movement_update(HealthEventMovementUpdateData *event) {
     // Calculate the distance delta
     const time_t delta_ms = (now_ts - wrkt_data->last_movement_event_time_ts) * PBL_MSEC_PER_SEC;
     const int32_t delta_distance_mm = activity_private_compute_distance_mm(delta_steps, delta_ms);
-    wrkt_data->distance_m += (delta_distance_mm / PBL_MM_PER_M);
+    wrkt_data->distance_mm += delta_distance_mm;
 
     // Calculate active calories
     const int32_t active_calories =
@@ -595,7 +595,7 @@ bool workout_service_stop_workout(void) {
         .ongoing = false,
         .manual = true,
         .step_data.steps = wrkt->steps,
-        .step_data.distance_meters = wrkt->distance_m,
+        .step_data.distance_meters = wrkt->distance_mm / PBL_MM_PER_M,
         .step_data.active_kcalories =
             PBL_DIV_ROUND_CLOSEST(prv_get_active_calories(wrkt), ACTIVITY_CALORIES_PER_KCAL),
         .step_data.resting_kcalories = PBL_DIV_ROUND_CLOSEST(
@@ -681,7 +681,8 @@ bool workout_service_takeover_activity_session(ActivitySession *session) {
     s_workout_data.current_workout->start_utc = session_copy.start_utc;
     s_workout_data.current_workout->duration_s = session_copy.length_min * PBL_SEC_PER_MIN;
     s_workout_data.current_workout->steps = session_copy.step_data.steps;
-    s_workout_data.current_workout->distance_m = session_copy.step_data.distance_meters;
+    s_workout_data.current_workout->distance_mm =
+        session_copy.step_data.distance_meters * PBL_MM_PER_M;
     s_workout_data.current_workout->active_calories =
         session_copy.step_data.active_kcalories * ACTIVITY_CALORIES_PER_KCAL;
     s_workout_data.current_workout->hr_active_calories =
@@ -732,7 +733,7 @@ bool workout_service_get_current_workout_info(int32_t *steps_out, int32_t *durat
         *duration_s_out = s_workout_data.current_workout->duration_s;
       }
       if (distance_m_out) {
-        *distance_m_out = s_workout_data.current_workout->distance_m;
+        *distance_m_out = s_workout_data.current_workout->distance_mm / PBL_MM_PER_M;
       }
       if (current_bpm_out) {
         *current_bpm_out = s_workout_data.current_workout->current_bpm;
@@ -757,7 +758,7 @@ bool workout_service_get_current_workout_metrics(WorkoutServiceMetrics *metrics_
     *metrics_out = (WorkoutServiceMetrics){
       .steps = wrkt->steps,
       .duration_s = wrkt->duration_s,
-      .distance_m = wrkt->distance_m,
+      .distance_m = wrkt->distance_mm / PBL_MM_PER_M,
       .current_bpm = wrkt->current_bpm,
       .current_hr_zone = wrkt->current_hr_zone,
       .hr_samples = wrkt->hr_samples_count,
