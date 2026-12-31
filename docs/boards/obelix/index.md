@@ -50,10 +50,20 @@ Pebble Time 2 is programmed with a {doc}`../../programmers/pblprog_sifli`, over
 the watch's debug UART:
 
 1. Connect the programmer's flex cable to the B2B connector on the watch
-   mainboard.
+   mainboard, in the orientation shown below.
 2. Connect the programmer to the host over USB-C.
 3. Turn the `CHG` switch on to power the watch from USB while programming,
    so it stays reachable whatever its battery level.
+
+```{figure} images/pblprog-sifli-connection.webp
+pblprog-sifli connected to a Pebble Time 2 mainboard
+```
+
+```{note}
+A preliminary version of the programmer board and flex exists (blue
+silkscreen). It is connected in exactly the same orientation: the flex leaves
+the watch mainboard and the programmer in the directions shown above.
+```
 
 The programmer's page describes its connector, reset and charge switch.
 
