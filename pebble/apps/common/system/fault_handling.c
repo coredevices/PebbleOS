@@ -158,7 +158,8 @@ void PBL_NOINLINE app_crashed(void) {
   __asm volatile("");
 }
 
-static void prv_kill_user_process(uint32_t stashed_lr) {
+// Also called from the fault exception.
+static void prv_close_user_process(uint32_t stashed_lr) {
   PebbleTask task = pebble_task_get_current();
   if (task == PebbleTask_App) {
     app_crashed();
@@ -176,9 +177,6 @@ static void prv_kill_user_process(uint32_t stashed_lr) {
   }
 
   process_manager_put_kill_process_event(task, false /* gracefully */);
-
-  // Wait for the kernel to kill us...
-  pbl_thread_suspend(nullptr);
 }
 
 [[noreturn]] void trigger_process_fault(uint32_t stashed_lr) {
@@ -186,7 +184,9 @@ static void prv_kill_user_process(uint32_t stashed_lr) {
   setup_log_app_crash_info(crash_info);
   pbl_sys_work_call(prv_log_app_lr_and_pc_sys_work, &s_current_app_crash_info);
 
-  prv_kill_user_process(stashed_lr);
+  prv_close_user_process(stashed_lr);
+  // Wait for the kernel to kill us...
+  pbl_thread_suspend(nullptr);
   for (;;) {
   } // Not Reached
 }
@@ -219,7 +219,7 @@ void pbl_fault_fatal_record(const struct pbl_fault_info *info) {
   reset_due_to_software_failure();
 }
 
-[[noreturn]] void pbl_fault_thread_handler(const struct pbl_fault_info *info) {
+void pbl_fault_thread_handler(const struct pbl_fault_info *info) {
   CrashInfo crash_info = {
     .pc = info->pc,
     .pc_known = info->pc != 0,
@@ -227,7 +227,7 @@ void pbl_fault_fatal_record(const struct pbl_fault_info *info) {
     .lr_known = info->lr != 0,
   };
   setup_log_app_crash_info(crash_info);
-  prv_log_app_lr_and_pc_sys_work(&s_current_app_crash_info);
+  (void)pbl_sys_work_try_call(prv_log_app_lr_and_pc_sys_work, &s_current_app_crash_info);
 
   // A Worker fault that resets reports the original address.
   uintptr_t lr = 0;
@@ -236,7 +236,5 @@ void pbl_fault_fatal_record(const struct pbl_fault_info *info) {
   } else if (s_current_app_crash_info.pc_known && s_current_app_crash_info.pc != 0) {
     lr = s_current_app_crash_info.pc;
   }
-  prv_kill_user_process(lr);
-  for (;;) {
-  }
+  prv_close_user_process(lr);
 }

@@ -95,13 +95,13 @@ void pbl_fault_fatal_record(const struct pbl_fault_info *info);
 /**
  * @brief Handle a CPU fault in an unprivileged thread.
  *
- * The kernel logs the fault and leaves the faulting code for this function, on the same thread,
- * now privileged. The default is pbl_fault_fatal_handler(); an application overrides it, e.g. to
- * kill only that thread. It must not return.
+ * The kernel calls it from the fault exception once the fault is logged, with the faulting thread
+ * still the current one, and aborts that thread when it returns. The default is
+ * pbl_fault_fatal_handler(); an application overrides it, e.g. to clean up after the thread.
  *
  * @param info Fault.
  */
-[[noreturn]] void pbl_fault_thread_handler(const struct pbl_fault_info *info);
+void pbl_fault_thread_handler(const struct pbl_fault_info *info);
 
 /** @cond INTERNAL */
 [[noreturn]] void pbl_panic_hashed(uint32_t packed_loghash, ...);
