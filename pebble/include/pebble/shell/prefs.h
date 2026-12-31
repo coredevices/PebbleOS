@@ -229,13 +229,22 @@ void worker_preferences_set_default_worker(AppInstallId id);
 bool shell_prefs_get_language_english(void);
 void shell_prefs_set_language_english(bool english);
 
+#ifdef PEBBLE_FREEINK_MENUS
+#include <FreeInkMenus.h>
+#endif
+
 typedef enum ShellLanguage {
   ShellLanguageInstalledPack = 0,
   ShellLanguageEnglish,
   ShellLanguagePack1,
   ShellLanguagePack2,
   ShellLanguagePack3,
+#ifdef PEBBLE_FREEINK_MENUS
+  ShellLanguageBuiltIn,
+  ShellLanguageCount = ShellLanguageBuiltIn + FI_MENU_COUNT,
+#else
   ShellLanguageCount,
+#endif
 } ShellLanguage;
 
 // Pack slot zero keeps the legacy ShellLanguageInstalledPack value.
@@ -245,6 +254,10 @@ static inline ShellLanguage shell_language_for_pack_slot(uint8_t slot) {
 
 // English, which has no pack, maps to slot zero.
 static inline uint8_t shell_language_pack_slot(ShellLanguage language) {
+#ifdef PEBBLE_FREEINK_MENUS
+  if (language >= ShellLanguageBuiltIn)
+    return 0;
+#endif
   return language >= ShellLanguagePack1 ? language - ShellLanguagePack1 + 1 : 0;
 }
 

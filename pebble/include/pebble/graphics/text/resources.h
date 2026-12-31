@@ -109,6 +109,8 @@ typedef struct FontCache {
     OffsetTableEntry_2_4 offsets_buffer_2_4[OFFSET_TABLE_MAX_SIZE / sizeof(OffsetTableEntry_2_4)];
     OffsetTableEntry_4_2 offsets_buffer_4_2[OFFSET_TABLE_MAX_SIZE / sizeof(OffsetTableEntry_4_2)];
     OffsetTableEntry_4_4 offsets_buffer_4_4[OFFSET_TABLE_MAX_SIZE / sizeof(OffsetTableEntry_4_4)];
+    // A generated glyph does not need a font offset table. Invalidate offset_table_id before use.
+    uint8_t wide_glyph[OFFSET_TABLE_MAX_SIZE];
   };
   //! line_cache's backing storage for keys
   KeyedCircularCacheKey cache_keys[LINE_CACHE_SIZE];

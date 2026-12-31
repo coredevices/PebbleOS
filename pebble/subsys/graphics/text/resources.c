@@ -17,6 +17,10 @@
 #include <pebble/graphics/text/resources.h>
 #include <pebble/graphics/text/text.h>
 
+#ifdef PEBBLE_FREEINK
+#include "freeink.h"
+#endif
+
 PBL_PROFILER_NODE_DEFINE(text_render_flash);
 PBL_PROFILER_NODE_DEFINE(text_render_compress);
 
@@ -388,6 +392,10 @@ static bool prv_load_and_cache_glyph_bitmap(Codepoint codepoint, FontCache *font
 
 static PBL_ALWAYS_INLINE const GlyphData *prv_get_glyph_metadata_from_spi(
     Codepoint codepoint, FontCache *font_cache, const FontResource *font_res, bool need_bitmap) {
+#ifdef PEBBLE_FREEINK
+  if (freeink__owns(font_res))
+    return freeink__get_glyph(font_cache, font_res, codepoint, need_bitmap);
+#endif
   // Color glyph bodies do not fit the cache, the renderer streams them instead
   if (HAS_FEATURE(font_res->md.version, VERSION_FIELD_FEATURE_COLOR)) {
     need_bitmap = false;
@@ -511,6 +519,10 @@ static bool prv_load_font_res(uint32_t app_num, uint32_t resource_id, FontResour
                               bool is_extended) {
   font_res->resource_id = resource_id;
   font_res->app_num = app_num;
+#ifdef PEBBLE_FREEINK
+  if (!is_extended && freeink__init(font_res))
+    return true;
+#endif
 
   if (!graphics_resource_is_valid(app_num, resource_id)) {
     if (!is_extended) {
@@ -659,6 +671,14 @@ static const GlyphData *prv_get_glyph_in_font(FontCache *font_cache, Codepoint c
   prv_check_font_cache(font_cache, font_res);
   const GlyphData *data =
       prv_get_glyph_metadata_from_spi(codepoint, font_cache, font_res, need_bitmap);
+#ifdef PEBBLE_FREEINK
+  // Some symbols classified as emoji have only a text presentation.
+  if (!data && owner != font_info && freeink__owns(&font_info->base)) {
+    owner = font_info;
+    font_res = &font_info->base;
+    data = freeink__get_glyph(font_cache, font_res, codepoint, need_bitmap);
+  }
+#endif
   // Routed resource missed: try the font's other own resource. Classification is a lookup-order
   // hint, not a hard partition. Skipped when the emoji font took over.
   if (!data && owner == font_info) {
@@ -689,7 +709,7 @@ static int16_t prv_baseline_adjust(const FontInfo *font_info, const FontInfo *ow
   return PBL_MAX(0, (int16_t)font_info->base.md.max_height - (int16_t)owner->base.md.max_height);
 }
 
-// The returned glyph always lives in glyph_buffer, whose resource_offset locates it
+// Stored glyphs use the resource offset in glyph_buffer. Generated masks are already in memory.
 static void prv_set_location(GlyphLocation *location_out, const FontCache *font_cache,
                              const FontInfo *font_info, const FontInfo *owner,
                              const FontResource *font_res) {
@@ -848,8 +868,7 @@ static const GlyphData *prv_get_glyph(FontCache *font_cache, Codepoint codepoint
   // (d) Absent everywhere: fall back to the wildcard (square box) then ' ', looked up in the
   //     PRIMARY font, so a glyph missing from every font still yields the primary font's box or
   //     space. We use the wildcard codepoint from the base font in case the extension pack has
-  //     been deleted. The fallback font's own wildcard is deliberately never used: a single
-  //     missing-glyph box is the correct indicator.
+  //     been deleted. Only a failed load of both substitutes needs emergency recovery.
   const FontInfo *owner = nullptr;
   const FontResource *font_res = nullptr;
   const Codepoint substitutes[] = {font_info->base.md.wildcard_codepoint, ' '};
@@ -861,6 +880,21 @@ static const GlyphData *prv_get_glyph(FontCache *font_cache, Codepoint codepoint
       return data;
     }
   }
+#ifdef PEBBLE_FREEINK
+  // If the external weights could not be read, the internal Gothic face
+  // still has a wildcard and a space. Its base never needs a resource read.
+  FontInfo *emergency = fonts_get_fallback_font();
+  if (emergency && emergency->loaded && freeink__owns(&emergency->base)) {
+    const FontResource *base = &emergency->base;
+    data = freeink__get_glyph(font_cache, base, base->md.wildcard_codepoint, need_bitmap);
+    if (!data)
+      data = freeink__get_glyph(font_cache, base, ' ', need_bitmap);
+    if (data) {
+      prv_set_location(location_out, font_cache, font_info, emergency, base);
+      return data;
+    }
+  }
+#endif
   PBL_LOG_WRN("failed to load glyph, fallback, or wildcard");
   return nullptr;
 }

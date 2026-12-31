@@ -127,6 +127,12 @@ bool codepoint_is_unicode_space(const Codepoint codepoint) {
 }
 
 bool codepoint_is_formatting_indicator(const Codepoint codepoint) {
+#ifdef PEBBLE_FREEINK
+  // A variation selector has no separate glyph or advance.
+  if ((codepoint >= 0xfe00 && codepoint <= 0xfe0f) ||
+      (codepoint >= 0xe0100 && codepoint <= 0xe01ef))
+    return true;
+#endif
   return codepoint_in_list(codepoint, FORMATTING_CODEPOINTS, PBL_ARRAY_SIZE(FORMATTING_CODEPOINTS));
 }
 

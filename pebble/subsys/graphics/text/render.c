@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
 #include <pbl/kernel/assert.h>
 #include <pbl/util/bitops.h>
 #include <pbl/util/math.h>
@@ -12,6 +14,10 @@
 #include <pebble/graphics/text/context.h>
 #include <pebble/graphics/text/render.h>
 #include <pebble/graphics/text/resources.h>
+
+#ifdef PEBBLE_FREEINK
+#include "freeink.h"
+#endif
 
 typedef uint32_t GlyphBlock PBL_ALIGNED(1);
 
@@ -55,6 +61,9 @@ PBL_T_STATIC int32_t prv_convert_1bit_block_to_8bit_x(GBitmap *dest_bitmap, int3
 
 typedef struct {
   const FontResource *font_res;
+#ifdef PEBBLE_FREEINK
+  const uint8_t *generated;
+#endif
   uint32_t offset;
   uint32_t end;
   uint8_t pos;
@@ -73,6 +82,15 @@ typedef struct {
 } ColorGlyphDecoder;
 
 static bool prv_read(ColorGlyphReader *r, uint8_t *out, size_t len) {
+#ifdef PEBBLE_FREEINK
+  if (r->generated) {
+    if (r->offset > CACHE_GLYPH_SIZE || len > CACHE_GLYPH_SIZE - r->offset)
+      return false;
+    memcpy(out, r->generated + r->offset, len);
+    r->offset += len;
+    return true;
+  }
+#endif
   const size_t n =
       graphics_resource_read(r->font_res->app_num, r->font_res->resource_id, r->offset, out, len);
   r->offset += len;
@@ -132,6 +150,12 @@ static PBL_NOINLINE void prv_render_color_glyph(GContext *ctx, const GlyphData *
     },
   };
 
+#ifdef PEBBLE_FREEINK
+  if (freeink__owns(location->font_res)) {
+    d.reader.generated = (const uint8_t *)glyph->data;
+    d.reader.offset = 0;
+  }
+#endif
   ColorGlyphHeader header;
   if (!prv_read(&d.reader, (uint8_t *)&header, sizeof(header)) ||
       header.palette_size > COLOR_GLYPH_MAX_PALETTE) {
@@ -218,7 +242,12 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
   const GlyphData *glyph = text_resources_get_glyph(&graphics_text_context_from(ctx)->font_cache,
                                                     codepoint, font, &location);
 
+#ifdef PEBBLE_FREEINK
+  if (!glyph)
+    return;
+#else
   PBL_ASSERTN(glyph);
+#endif
   // Bitfiddle the metrics data:
   GRect glyph_metrics = get_glyph_rect(glyph);
   // Sit a substituted glyph on the primary font's baseline. Must happen before the target and

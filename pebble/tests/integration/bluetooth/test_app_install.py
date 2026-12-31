@@ -42,6 +42,7 @@ def test_app_install(build, dut, prompt, phone, app_bundle, tmp_path):
     # What the fixture logs before its event loop, out of pointers in its
     # data: it was loaded where it runs and called the firmware
     dut.wait_for_log(r"one:3 two", APP_START_S, since)
+    dut.wait_for_log(r"Drew text [1-9][0-9]* x [1-9]", APP_START_S, since)
     deadline = time.monotonic() + APP_START_S
     while _active_app(prompt) != app_bundle.name:
         assert time.monotonic() < deadline, f"running {_active_app(prompt)!r}"

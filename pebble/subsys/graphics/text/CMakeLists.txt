@@ -8,3 +8,8 @@ pbl_library_sources(
   render.c
   resources.c
 )
+
+if(freeink_manifest)
+  pbl_library_sources(freeink.c freeink_system.c)
+  set_source_files_properties(freeink_system.c PROPERTIES COMPILE_OPTIONS "-O2")
+endif()

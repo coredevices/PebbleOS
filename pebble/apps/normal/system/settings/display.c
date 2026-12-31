@@ -33,12 +33,20 @@
 static void prv_backlight_submenu_push(void);
 #endif
 
+#ifdef PEBBLE_FREEINK_MENUS
+#define FI_LABEL(code, label, table, pool, crc) label,
+static const char *const s_menu_names[] = {FI_MENU_ROWS(FI_LABEL)};
+#undef FI_LABEL
+#else
+#define FI_MENU_COUNT 0
+#endif
+
 typedef struct SettingsDisplayData {
   SettingsCallbacks callbacks;
   struct pbl_i18n_catalog_info packs[LANGUAGE_PACK_COUNT];
   uint8_t pack_slots[LANGUAGE_PACK_COUNT];
   uint8_t pack_count;
-  const char *language_labels[LANGUAGE_PACK_COUNT + 1];
+  const char *language_labels[LANGUAGE_PACK_COUNT + 1 + FI_MENU_COUNT];
 } SettingsDisplayData;
 
 #ifdef CONFIG_BACKLIGHT
@@ -57,8 +65,14 @@ typedef struct SettingsBacklightData {
 
 static void prv_language_menu_select(OptionMenu *option_menu, int selection, void *context) {
   SettingsDisplayData *data = settings_option_menu_get_context((SettingsOptionMenuData *)context);
-  if (selection > 0) {
-    const uint8_t slot = data->pack_slots[selection - 1];
+  ShellLanguage language = ShellLanguageEnglish;
+#ifdef PEBBLE_FREEINK_MENUS
+  if (selection > 0 && selection <= FI_MENU_COUNT) {
+    language = (ShellLanguage)(ShellLanguageBuiltIn + selection - 1);
+  }
+#endif
+  if (selection > FI_MENU_COUNT) {
+    const uint8_t slot = data->pack_slots[selection - 1 - FI_MENU_COUNT];
     struct pbl_i18n_catalog_info current;
     const struct pbl_i18n_catalog_info *previous = &data->packs[slot];
     if (!language_pack_get_info(slot, &current) || current.version != previous->version ||
@@ -66,10 +80,8 @@ static void prv_language_menu_select(OptionMenu *option_menu, int selection, voi
       app_window_stack_remove(&option_menu->window, true /* animated */);
       return;
     }
+    language = shell_language_for_pack_slot(slot);
   }
-  const ShellLanguage language =
-      selection == 0 ? ShellLanguageEnglish
-                     : shell_language_for_pack_slot(data->pack_slots[selection - 1]);
   app_window_stack_remove(&option_menu->window, true /* animated */);
   shell_prefs_set_language(language);
 }
@@ -78,6 +90,15 @@ static void prv_language_menu_push(SettingsDisplayData *data) {
   data->pack_count = 0;
   data->language_labels[0] = "English";
   int selected = 0;
+#ifdef PEBBLE_FREEINK_MENUS
+  for (int i = 0; i < FI_MENU_COUNT; i++) {
+    data->language_labels[1 + i] = s_menu_names[i];
+    if (!shell_prefs_get_language_english() &&
+        shell_prefs_get_language() == (ShellLanguage)(ShellLanguageBuiltIn + i)) {
+      selected = 1 + i;
+    }
+  }
+#endif
   for (uint8_t slot = 0; slot < LANGUAGE_PACK_COUNT; ++slot) {
     struct pbl_i18n_catalog_info *pack = &data->packs[slot];
     const bool valid = language_pack_get_info(slot, pack);
@@ -85,13 +106,13 @@ static void prv_language_menu_push(SettingsDisplayData *data) {
       continue;
     }
     data->pack_slots[data->pack_count] = slot;
-    data->language_labels[++data->pack_count] = pack->name;
+    data->language_labels[FI_MENU_COUNT + ++data->pack_count] = pack->name;
     if (!shell_prefs_get_language_english() &&
         shell_prefs_get_language() == shell_language_for_pack_slot(slot)) {
-      selected = data->pack_count;
+      selected = FI_MENU_COUNT + data->pack_count;
     }
   }
-  const uint8_t count = data->pack_count + 1;
+  const uint8_t count = data->pack_count + 1 + FI_MENU_COUNT;
   const OptionMenuCallbacks callbacks = {
     .select = prv_language_menu_select,
   };

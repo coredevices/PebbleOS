@@ -40,6 +40,10 @@
 #include <pebble/graphics/text/resources.h>
 #include <pebble/graphics/text/text.h>
 
+#ifdef PEBBLE_FREEINK
+#include "freeink.h"
+#endif
+
 static bool prv_char_iter_next_start_of_word(Iterator *char_iter);
 
 //! Check if a codepoint is invisible: formatting indicator or should-skip (no direction, no width).
@@ -206,11 +210,16 @@ WordState word_state_update(WordState state, Codepoint codepoint) {
 //! @note assumes 'start' is not NULL, but does not assume 'start' is valid start of word
 static Codepoint prv_peek_next_letter(uint8_t *pos, const uint8_t *end);
 
-// Fold a Hebrew letter and its point into the precomposed letter, but only when
-// the font draws it; otherwise the letter keeps its own glyph.
-static Codepoint prv_compose_hebrew(GContext *ctx, GFont font, Codepoint curr_cp, Codepoint next_cp,
+// Only consume a mark if the font draws the precomposed letter.
+static Codepoint prv_compose_letter(GContext *ctx, GFont font, Codepoint curr_cp, Codepoint next_cp,
                                     bool *consumed_next) {
-  const Codepoint composed_cp = hebrew_compose_pair(curr_cp, next_cp, consumed_next);
+  Codepoint composed_cp = hebrew_compose_pair(curr_cp, next_cp, consumed_next);
+#ifdef PEBBLE_FREEINK
+  if ((next_cp >= 0x300 && next_cp <= 0x345) || next_cp == 0x3099 || next_cp == 0x309a) {
+    composed_cp = freeink__compose(&font->base, curr_cp, next_cp);
+    *consumed_next = composed_cp != curr_cp;
+  }
+#endif
   if (*consumed_next &&
       !text_resources_has_glyph(&graphics_text_context_from(ctx)->font_cache, composed_cp, font)) {
     *consumed_next = false;
@@ -238,7 +247,7 @@ static Codepoint prv_shape_pair(GContext *ctx, GFont font, Codepoint prev_cp, Co
   if (shaped_cp != curr_cp || *consumed_next) {
     return shaped_cp;
   }
-  shaped_cp = prv_compose_hebrew(ctx, font, curr_cp, next_cp, consumed_next);
+  shaped_cp = prv_compose_letter(ctx, font, curr_cp, next_cp, consumed_next);
   if (*consumed_next) {
     return shaped_cp;
   }
@@ -333,6 +342,13 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
       prev_cp = curr_cp;
     }
     curr_cp = next_cp;
+#ifdef PEBBLE_FREEINK
+    // Keep a folded dakuten or handakuten inside its one-kana word.
+    if (state == WordStateIdeograph && skip_ligature_member &&
+        (curr_cp == 0x3099 || curr_cp == 0x309a)) {
+      continue;
+    }
+#endif
     state = word_state_update(state, curr_cp);
   } while (state != WordStateEnd);
 
@@ -929,7 +945,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
             if (!rconsumed_next) {
               // The reversal keeps a point behind its letter, so a pointed
               // letter folds here as it did in the width pass.
-              rcp = prv_compose_hebrew(ctx, text_box_params->font, rcp, rnext_cp, &rconsumed_next);
+              rcp = prv_compose_letter(ctx, text_box_params->font, rcp, rnext_cp, &rconsumed_next);
             }
             if (rconsumed_next) {
               uint8_t *rskip = nullptr;

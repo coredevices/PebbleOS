@@ -1260,6 +1260,13 @@ void shell_prefs_init(void) {
 
   pbl_settings_close(&file);
 
+  // A previous build may have offered more languages. An unknown selection
+  // must not enable an unrelated translation from installed pack zero.
+  if (s_language >= ShellLanguageCount) {
+    s_language = ShellLanguageEnglish;
+    s_language_english = true;
+  }
+
   // Loading preferences bypasses their setters.
   prv_set_s_vibe_log_info_enabled(&s_vibe_log_info_enabled);
 
@@ -2133,6 +2140,10 @@ ShellLanguage shell_prefs_get_language(void) {
 }
 
 uint32_t shell_prefs_get_language_resource_id(void) {
+#ifdef PEBBLE_FREEINK_MENUS
+  if (shell_prefs_get_language() >= ShellLanguageBuiltIn)
+    return RESOURCE_ID_FREEINK_MENUS;
+#endif
   const uint8_t slot = shell_language_pack_slot(shell_prefs_get_language());
   return language_pack_resource_id(slot, RESOURCE_ID_STRINGS, RESOURCE_ID_STRINGS);
 }
