@@ -5,6 +5,7 @@
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/drivers/i2c/driver.h>
+#include <pbl/kernel/assert.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
@@ -116,6 +117,7 @@ int pbl_i2c_bus_dev_init(const struct pbl_device *dev) {
   const struct pbl_i2c_bus *bus = PBL_CONTAINER_OF(dev, const struct pbl_i2c_bus, dev);
 
   *bus->state = (struct pbl_i2c_bus_state){.bus = bus};
+  pbl_mutex_init(&bus->state->lock);
   pbl_timer_init(&bus->state->timer, prv_timeout);
 
   return bus->ops->init(bus);
@@ -144,6 +146,45 @@ static int prv_validate(const struct pbl_i2c_msg *msgs, uint8_t num_msgs) {
   }
 
   return 0;
+}
+
+int pbl_i2c_get(const struct pbl_i2c_bus *bus) {
+  struct pbl_i2c_bus_state *state = bus->state;
+  int ret = 0;
+
+  if (!pbl_device_is_ready(&bus->dev)) {
+    return -ENODEV;
+  }
+
+  if (bus->ops->get == nullptr) {
+    return 0;
+  }
+
+  pbl_mutex_lock(&state->lock, PBL_FOREVER);
+  if (state->users == 0U) {
+    ret = bus->ops->get(bus);
+  }
+  if (ret == 0) {
+    state->users++;
+  }
+  pbl_mutex_unlock(&state->lock);
+
+  return ret;
+}
+
+void pbl_i2c_put(const struct pbl_i2c_bus *bus) {
+  struct pbl_i2c_bus_state *state = bus->state;
+
+  if (bus->ops->get == nullptr) {
+    return;
+  }
+
+  pbl_mutex_lock(&state->lock, PBL_FOREVER);
+  PBL_ASSERTN(state->users > 0U);
+  if (--state->users == 0U) {
+    bus->ops->put(bus);
+  }
+  pbl_mutex_unlock(&state->lock);
 }
 
 int pbl_i2c_transfer_async(struct pbl_i2c_async *xfer) {
@@ -176,8 +217,7 @@ int pbl_i2c_transfer_async(struct pbl_i2c_async *xfer) {
   return 0;
 }
 
-int pbl_i2c_transfer(const struct pbl_i2c_dev *dev, struct pbl_i2c_msg *msgs, uint8_t num_msgs) {
-  const struct pbl_i2c_bus *bus = dev->bus;
+static int prv_transfer(const struct pbl_i2c_dev *dev, struct pbl_i2c_msg *msgs, uint8_t num_msgs) {
   struct prv_sync sync = {
     .xfer = {
       .dev = dev,
@@ -197,6 +237,19 @@ int pbl_i2c_transfer(const struct pbl_i2c_dev *dev, struct pbl_i2c_msg *msgs, ui
   }
 
   pbl_sem_deinit(&sync.done);
+
+  return ret;
+}
+
+int pbl_i2c_transfer(const struct pbl_i2c_dev *dev, struct pbl_i2c_msg *msgs, uint8_t num_msgs) {
+  const struct pbl_i2c_bus *bus = dev->bus;
+  int ret;
+
+  ret = pbl_i2c_get(bus);
+  if (ret == 0) {
+    ret = prv_transfer(dev, msgs, num_msgs);
+    pbl_i2c_put(bus);
+  }
 
   if (ret != 0) {
     PBL_ANALYTICS_ADD(i2c_transfer_error_count, 1);

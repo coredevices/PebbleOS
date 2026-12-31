@@ -8,6 +8,7 @@
 #include <pbl/kernel/sem.h>
 #include <pbl/util/misc.h>
 
+#include <fake_mutex.h>
 #include <pbl_test.h>
 
 /* Kernel timer: started, stopped and fired by hand. */
@@ -45,9 +46,24 @@ static int s_aborts;
 static int s_starts;
 static uint16_t s_addr;
 static int s_start_ret;
+static int s_gets;
+static int s_puts;
+static int s_get_ret;
 
 static int prv_init(const struct pbl_i2c_bus *bus) {
   return 0;
+}
+
+static int prv_bus_get(const struct pbl_i2c_bus *bus) {
+  if (s_get_ret == 0) {
+    s_gets++;
+  }
+  return s_get_ret;
+}
+
+static void prv_bus_put(const struct pbl_i2c_bus *bus) {
+  pbl_test_assert(!s_enabled);
+  s_puts++;
 }
 
 static void prv_enable(const struct pbl_i2c_bus *bus) {
@@ -74,6 +90,8 @@ static void prv_abort(const struct pbl_i2c_bus *bus) {
 
 static const struct pbl_i2c_bus_ops s_ops = {
   .init = prv_init,
+  .get = prv_bus_get,
+  .put = prv_bus_put,
   .enable = prv_enable,
   .disable = prv_disable,
   .start = prv_start,
@@ -151,6 +169,9 @@ PBL_TEST_SETUP(i2c) {
   s_aborts = 0;
   s_starts = 0;
   s_start_ret = 0;
+  s_gets = 0;
+  s_puts = 0;
+  s_get_ret = 0;
   s_sync_status = 0;
   s_sync_done = false;
   s_a = (struct xfer){0};
@@ -303,4 +324,33 @@ PBL_TEST(i2c, blocking_transfers_wait_behind_queued_ones) {
   pbl_test_assert_eq(pbl_i2c_write(&s_dev_b, &data, 1U), -EIO);
   pbl_test_assert_eq(s_a.done, 1);
   pbl_test_assert_eq(s_a.status, -EIO);
+}
+
+PBL_TEST(i2c, the_bus_is_on_while_it_has_users) {
+  uint8_t data = 0U;
+
+  pbl_test_assert_eq(pbl_i2c_write(&s_dev_a, &data, 1U), 0);
+  pbl_test_assert_eq(s_gets, 1);
+  pbl_test_assert_eq(s_puts, 1);
+
+  pbl_test_assert_eq(pbl_i2c_get(&s_bus), 0);
+  pbl_test_assert_eq(pbl_i2c_write(&s_dev_a, &data, 1U), 0);
+  pbl_test_assert_eq(pbl_i2c_write(&s_dev_b, &data, 1U), 0);
+  pbl_test_assert_eq(s_gets, 2);
+  pbl_test_assert_eq(s_puts, 1);
+  pbl_i2c_put(&s_bus);
+  pbl_test_assert_eq(s_puts, 2);
+}
+
+PBL_TEST(i2c, a_bus_that_does_not_turn_on_fails_the_transfer) {
+  uint8_t data = 0U;
+
+  s_get_ret = -EIO;
+  pbl_test_assert_eq(pbl_i2c_write(&s_dev_a, &data, 1U), -EIO);
+  pbl_test_assert_eq(s_starts, 0);
+  pbl_test_assert_eq(s_puts, 0);
+
+  s_get_ret = 0;
+  pbl_test_assert_eq(pbl_i2c_write(&s_dev_a, &data, 1U), 0);
+  pbl_test_assert_eq(s_gets, s_puts);
 }
