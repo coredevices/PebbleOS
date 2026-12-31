@@ -1367,7 +1367,8 @@ WorkoutActiveWindow *workout_active_create_for_activity_type(
   }
   WorkoutActiveWindow *active_window = app_zalloc_check(sizeof(WorkoutActiveWindow));
   active_window->activity_type = type;
-  active_window->has_hrm = activity_is_hrm_present() && activity_prefs_heart_rate_is_enabled();
+  active_window->has_hrm = activity_is_hrm_present() && activity_prefs_heart_rate_is_enabled() &&
+                           activity_prefs_workout_hrm_is_enabled();
   active_window->num_scrollable_metrics =
       (type == ActivitySessionType_Open ? 1 : 2) + (active_window->has_hrm ? 2 : 0);
   active_window->bars_progress = ANIMATION_NORMALIZED_MAX;

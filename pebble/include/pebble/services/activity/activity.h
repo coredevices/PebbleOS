@@ -856,6 +856,20 @@ uint8_t activity_prefs_heart_get_zone3_threshold(void);
 bool activity_prefs_heart_rate_is_enabled(void);
 
 /**
+ * @brief Check whether heart rate tracking during workouts started by the user is enabled.
+ *
+ * @return true if enabled.
+ */
+bool activity_prefs_workout_hrm_is_enabled(void);
+
+/**
+ * @brief Enable or disable heart rate tracking during workouts started by the user.
+ *
+ * @param enabled If true, enable it.
+ */
+void activity_prefs_set_workout_hrm_enabled(bool enabled);
+
+/**
  * @brief Check whether background SpO2 monitoring is enabled.
  *
  * Declared regardless of @c CONFIG_SERVICE_HRM since the HRM manager gates sensor power on it.

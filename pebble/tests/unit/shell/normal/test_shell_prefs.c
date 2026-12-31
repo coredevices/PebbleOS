@@ -830,6 +830,12 @@ PBL_TEST(shell_prefs, hrm_and_spo2) {
   activity_prefs_set_hrm_activity_tracking_enabled(true);
   pbl_test_assert(activity_prefs_hrm_activity_tracking_is_enabled());
 
+  pbl_test_assert(activity_prefs_workout_hrm_is_enabled());
+  activity_prefs_set_workout_hrm_enabled(false);
+  activity_prefs_set_workout_hrm_enabled(false);
+  shell_prefs_init();
+  pbl_test_assert(!activity_prefs_workout_hrm_is_enabled());
+
   const ActivityHRMSettings bad_hrm = {.enabled = false, .measurement_interval = 200};
   prv_from_phone("hrmPreferences", &bad_hrm, sizeof(bad_hrm));
   pbl_test_assert(!activity_prefs_heart_rate_is_enabled());
