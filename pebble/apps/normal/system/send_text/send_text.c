@@ -258,7 +258,7 @@ static int16_t prv_contact_list_get_cell_height_callback(MenuLayer *menu_layer,
 static void prv_contact_list_draw_header_callback(GContext *ctx, const Layer *cell_layer,
                                                   uint16_t section_index, void *callback_context) {
   SendTextAppData *data = callback_context;
-  const GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_14);
+  const GFont font = system_theme_get_font(TextStyleFont_Caption);
   GRect box = cell_layer->bounds;
   box.origin.y -= 2;
   graphics_context_set_text_color(ctx,
