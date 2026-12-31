@@ -16,6 +16,7 @@
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/blob_db/app_glance_db.h>
+#include <pebble/services/blob_db/chat_db.h>
 #include <pebble/services/blob_db/contacts_db.h>
 #include <pebble/services/blob_db/health_db.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
@@ -58,7 +59,47 @@ static int prv_narrow_timeline_item(uint8_t *val, int val_len) {
   return timeline_item_serialized_narrow(val, val_len);
 }
 
+#ifdef CONFIG_SERVICE_SEND_TEXT_SERVICE
+// Adapt the three settings stores to BlobDB's per-database callbacks.
+#define CHAT_STORE(name, db)                                                   \
+  static int name##_insert(const uint8_t *k, int n, const uint8_t *v, int l) { \
+    return chat_db_insert(db, k, n, v, l);                                     \
+  }                                                                            \
+  static int name##_read(const uint8_t *k, int n, uint8_t *v, int l) {         \
+    return chat_db_read(db, k, n, v, l);                                       \
+  }                                                                            \
+  static int name##_length(const uint8_t *k, int n) {                          \
+    return chat_db_length(db, k, n);                                           \
+  }                                                                            \
+  static int name##_delete(const uint8_t *k, int n) {                          \
+    return chat_db_delete(db, k, n);                                           \
+  }                                                                            \
+  static int name##_flush(void) {                                              \
+    return chat_db_flush(db);                                                  \
+  }                                                                            \
+  static int name##_compact(void) {                                            \
+    return chat_db_compact(db);                                                \
+  }
+
+CHAT_STORE(chats, BlobDBIdChats)
+CHAT_STORE(messages, BlobDBIdChatMessages)
+CHAT_STORE(networks, BlobDBIdNetworks)
+#define CHAT_DB(prefix)         \
+  {.insert = prefix##_insert,   \
+   .get_len = prefix##_length,  \
+   .read = prefix##_read,       \
+   .del = prefix##_delete,      \
+   .flush = prefix##_flush,     \
+   .compact = prefix##_compact, \
+   .name = #prefix}
+#else
+#define CHAT_DB(prefix) {.disabled = true}
+#endif
+
 static const BlobDB s_blob_dbs[NumBlobDBs] = {
+  [BlobDBIdChats] = CHAT_DB(chats),
+  [BlobDBIdChatMessages] = CHAT_DB(messages),
+  [BlobDBIdNetworks] = CHAT_DB(networks),
   [BlobDBIdPins] =
       {
         .init = pin_db_init,

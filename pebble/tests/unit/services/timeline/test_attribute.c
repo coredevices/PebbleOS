@@ -936,3 +936,17 @@ PBL_TEST(attribute, weather_pin_kind_deserializes) {
   pbl_test_assert_eq(result.num_attributes, 2);
   pbl_test_assert_eq(attribute_get_uint8(&result, AttributeIdWeatherPinKind, 0), 2);
 }
+
+PBL_TEST(attribute, chat_uuid_round_trip) {
+  uint8_t input[19] = {AttributeIdChatId, 16, 0, 1, [18] = 0xfe};
+  Attribute attr;
+  AttributeList list;
+  char bytes[16];
+  pbl_test_assert(prv_deserialize(input, sizeof(input), 1, &attr, bytes, sizeof(bytes), &list));
+  uint8_t encoded[19];
+  pbl_test_assert_eq(attribute_list_serialize(&list, encoded, encoded + sizeof(encoded)),
+                     sizeof(input));
+  pbl_test_assert(!memcmp(input, encoded, sizeof(input)));
+  input[1] = 15;
+  pbl_test_assert(!prv_deserialize(input, sizeof(input), 1, &attr, bytes, sizeof(bytes), &list));
+}

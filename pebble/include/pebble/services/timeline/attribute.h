@@ -192,6 +192,8 @@ typedef enum {
   AttributeIdImageAspectRatio = 52,
   /** (uint8) WeatherPinKind of a weather pin. */
   AttributeIdWeatherPinKind = 53,
+  /** Binary UUID on an OpenChat action. */
+  AttributeIdChatId = 59,
   /** Number of attribute ids. */
   NumAttributeIds,
 } AttributeId;
@@ -214,6 +216,8 @@ typedef struct {
   union {
     /** String value. */
     char *cstring;
+    /** 16 bytes, including any embedded zeros. */
+    uint8_t *uuid;
     /** 8-bit value. */
     uint8_t uint8;
     /** 16-bit value; no attribute currently uses it. */

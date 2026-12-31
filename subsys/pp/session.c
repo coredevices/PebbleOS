@@ -215,8 +215,8 @@ void pbl_pp__session_set_remote_os(struct pbl_pp_session *session, enum pbl_pp_r
   }
 }
 
-uint32_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session) {
-  uint32_t capabilities = 0U;
+uint64_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session) {
+  uint64_t capabilities = 0U;
 
   pbl_pp__lock();
   if (pbl_pp__session_is_open(session)) {
@@ -232,7 +232,7 @@ bool pbl_pp_session_has_capability(const struct pbl_pp_session *session,
   return (pbl_pp_session_get_capabilities(session) & capability) != 0U;
 }
 
-void pbl_pp_session_set_capabilities(struct pbl_pp_session *session, uint32_t capabilities) {
+void pbl_pp_session_set_capabilities(struct pbl_pp_session *session, uint64_t capabilities) {
   bool is_open;
 
   pbl_pp__lock();

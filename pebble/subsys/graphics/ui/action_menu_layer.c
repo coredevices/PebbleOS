@@ -28,7 +28,7 @@
 #include <pebble/graphics/ui/theme.h>
 
 #define INDICATOR          "»"
-#define GLYPH_SCRATCH_SIZE 32
+#define GLYPH_SCRATCH_SIZE ACTION_MENU_GLYPH_SCRATCH_SIZE
 #define GLYPH_CELL_SIZE    48
 // On color, short rows take part of their spacing so the selection has room around the label
 #define SHORT_CELL_EXTRA         GRAPHICS_IF_COLOR_ELSE(6, 0)
@@ -150,8 +150,8 @@ static uint16_t prv_get_num_rows(MenuLayer *menu_layer, uint16_t section_index,
   return aml->num_items + prv_short_row_count(aml);
 }
 
-static void prv_draw_scaled_glyph(GContext *ctx, const char *label, GFont font, const GRect *cell,
-                                  uint8_t *pixels, GColor text_color) {
+void action_menu_draw_scaled_glyph(GContext *ctx, const char *label, GFont font, const GRect *cell,
+                                   uint8_t *pixels, GColor text_color) {
 #if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   // Reuse the context's font cache while rendering into a small transparent tile.
   memset(pixels, 0, GLYPH_SCRATCH_SIZE * GLYPH_SCRATCH_SIZE);
@@ -260,7 +260,7 @@ static void prv_draw_glyph_columns(GContext *ctx, const GRect *bounds, GFont fon
     }
     const GColor text_color = prv_glyph_foreground_color(is_selected);
     if (pixels) {
-      prv_draw_scaled_glyph(ctx, items[i].label, font, &cell, pixels, text_color);
+      action_menu_draw_scaled_glyph(ctx, items[i].label, font, &cell, pixels, text_color);
     } else {
       GRect text = cell;
       text.origin.y +=

@@ -12,6 +12,7 @@
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/chat.h>
 #include <pebble/services/notifications/ancs/ancs_filtering.h>
 #include <pebble/services/notifications/ancs/ancs_item.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
@@ -317,6 +318,13 @@ void ancs_notifications_handle_message(const struct pbl_bt_ancs_notif *notif, bo
   const struct pbl_bt_ancs_attr *display_name = app_attributes[ANCS_APP_ATTR_DISPLAY_NAME];
   const struct pbl_bt_ancs_attr *date = notif_attributes[ANCS_NOTIF_ATTR_DATE];
   const struct pbl_bt_ancs_attr *message = notif_attributes[ANCS_NOTIF_ATTR_MESSAGE];
+
+#ifdef CONFIG_SERVICE_SEND_TEXT_SERVICE
+  if (!is_recovered && notif->event == PBL_BT_ANCS_EVENT_ADDED &&
+      ancs_notifications_util_is_sms(app_id)) {
+    chat_request(&(ChatRequest){.command = ChatNotificationPosted, .app_id = IOS_SMS_APP_ID});
+  }
+#endif
 
   iOSNotifPrefs *app_notif_prefs = ios_notif_pref_db_get_prefs(app_id->value, app_id->len);
   ancs_filtering_record_app(&app_notif_prefs, app_id, display_name, title);

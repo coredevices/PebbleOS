@@ -11,6 +11,13 @@
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/window_private.h>
 
+#define ACTION_MENU_GLYPH_SCRATCH_SIZE 32
+
+//! Draws `label` (one emoji) at twice its size, centred in `cell`. `pixels` is scratch space of
+//! ACTION_MENU_GLYPH_SCRATCH_SIZE squared bytes. Draws nothing on black and white screens.
+void action_menu_draw_scaled_glyph(GContext *ctx, const char *label, GFont font, const GRect *cell,
+                                   uint8_t *pixels, GColor text_color);
+
 typedef void (*ActionMenuLayerCallback)(const ActionMenuItem *item, void *context);
 
 typedef struct {

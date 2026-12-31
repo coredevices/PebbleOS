@@ -28,6 +28,8 @@ typedef struct NotificationHistoryRow {
     NotificationHistoryEntry notification;
     struct {
       char *sender;
+      //! What its notifications share: the conversation key, else the sender
+      char *key;
       NotificationHistoryMember *members;
       uint16_t count;
     } group;

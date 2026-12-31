@@ -73,13 +73,15 @@ bool app_session_has_capability(enum pbl_pp_capability capability) {
 
 static void prv_rewrite_cb(struct pbl_settings_file *old_file, struct pbl_settings_file *new_file,
                            struct pbl_settings_record *info, void *context) {
-  if (!info->val_len) {
-    return; // Cache for this app has been deleted, don't rewrite it
+  if (info->key_len != sizeof(Uuid) ||
+      (info->val_len != sizeof(uint32_t) && info->val_len != sizeof(uint64_t))) {
+    return;
   }
   Uuid key;
-  uint64_t val;
+  // Zero-extend the four-byte records written by earlier firmware.
+  uint64_t val = 0;
   pbl_settings_read_key(old_file, &key, sizeof(key));
-  pbl_settings_read_val(old_file, &val, sizeof(val));
+  pbl_settings_read_val(old_file, &val, info->val_len);
   pbl_settings_set(new_file, &key, sizeof(key), &val, sizeof(val));
 }
 
@@ -127,7 +129,7 @@ static void prv_set_system_capabilities(const struct pbl_pp_capabilities *capabi
 
 static void prv_session_cb(struct pbl_pp_session *session, enum pbl_pp_session_event event,
                            void *user_data) {
-  if (event == PBL_PP_SESSION_CAPABILITIES) {
+  if (event == PBL_PP_SESSION_CAPABILITIES && session == pbl_pp_session_get_system()) {
     const struct pbl_pp_capabilities capabilities = {
       .flags = pbl_pp_session_get_capabilities(session),
     };

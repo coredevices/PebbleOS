@@ -24,6 +24,15 @@ typedef struct NotificationWindowData {
   bool allow_dismiss_all;
   bool window_frozen; // Don't pop when performing an action via a hotkey until the action completes
   bool first_notif_loaded;
+  bool pills_shown;
+
+  // Conversation gathered to fold a new notification's earlier cards, handed to its layout
+  NotificationConversation *folded_conversation;
+  Uuid folded_id;
+  //! A message picked in the Notifications app that open_card shows
+  Uuid open_at;
+  Uuid open_card;
+  bool has_open_at;
 
   // Used to keep track of when a notification is modified from a different (event)
   // task, so the reload only occurs in the correct task when something changes
@@ -39,17 +48,18 @@ typedef struct NotificationWindowData {
   Layer peek_banner_title_layer;
   //! Layout the active peek was built for; cleared if swapped out mid-peek
   LayoutLayer *peek_banner_layout;
-#if PBL_ROUND
-  //! Where the name waits on the splash, and where its line is in the card
-  int16_t peek_name_splash_y;
-  int16_t peek_name_line_y;
-#endif
   TimelineResourceInfo peek_icon_info;
   EventedTimerID peek_layer_timer;
   Animation *peek_animation;
 
   // Handles the multiple layers
   SwapLayer swap_layer;
+#ifdef CONFIG_TOUCH
+  EventedTimerID pill_hold_timer; //!< Fills the held pill; it acts when full
+  uint16_t pill_hold_ms;
+  /** A pill just acted and its closing pulse is playing: unload leaves it be. */
+  bool pill_pulse_playing;
+#endif
   StatusBarLayer status_layer;
   ActionMenu *action_menu;
 

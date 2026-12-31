@@ -84,3 +84,25 @@ PBL_TEST(jumboji, jumboji_detection) {
   pbl_test_check(prv_get_emoji_icon_by_string(s_emoji_table, "👍\xf0\x9f\x8f\xbe") ==
                  RESOURCE_ID_EMOJI_THUMBS_UP_LARGE);
 }
+
+PBL_TEST(jumboji, archive_pill_action) {
+  Attribute chat[] = {{.id = AttributeIdTitle, .cstring = "Archive"}, {.id = AttributeIdChatId}};
+  Attribute read[] = {{.id = AttributeIdTitle, .cstring = "Mark as read"}};
+  TimelineItemAction actions[] = {
+    {.id = 0, .type = TimelineItemActionTypeDismiss},
+    {.id = 1,
+     .type = TimelineItemActionTypeGeneric,
+     .attr_list = {.num_attributes = 2, .attributes = chat}},
+    {.id = 2,
+     .type = TimelineItemActionTypeGeneric,
+     .attr_list = {.num_attributes = 1, .attributes = read}},
+  };
+  TimelineItem item = {.action_group = {.num_actions = 3, .actions = actions}};
+  // The action that names its chat archives; the labelled pill is for the next one
+  pbl_test_assert(notification_layout_archive_action(&item) == &actions[1]);
+  pbl_test_assert(notification_layout_pill_action(&item, true /* is_modal */) == &actions[2]);
+  // Without it "Archive" is any other action
+  actions[1].attr_list.num_attributes = 1;
+  pbl_test_assert(notification_layout_archive_action(&item) == nullptr);
+  pbl_test_assert(notification_layout_pill_action(&item, true /* is_modal */) == &actions[1]);
+}

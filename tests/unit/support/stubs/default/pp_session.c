@@ -20,6 +20,6 @@ PBL_WEAK int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint_id, c
   return 0;
 }
 
-PBL_WEAK uint32_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session) {
+PBL_WEAK uint64_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session) {
   return 0U;
 }

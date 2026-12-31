@@ -434,6 +434,19 @@ void graphics_text_node_destroy(GTextNode *node) {
   }
 }
 
+void graphics_text_node_clear_cached_size(GTextNode *node) {
+  if (!node) {
+    return;
+  }
+  node->cached_size = GSizeZero;
+  if ((node->type == GTextNodeType_Horizontal) || (node->type == GTextNodeType_Vertical)) {
+    const GTextNodeContainer *container = (const GTextNodeContainer *)node;
+    for (size_t i = 0; i < container->num_nodes; i++) {
+      graphics_text_node_clear_cached_size(container->nodes[i]);
+    }
+  }
+}
+
 bool graphics_text_node_container_add_child(GTextNodeContainer *parent, GTextNode *child) {
   if (!parent) {
     return false;

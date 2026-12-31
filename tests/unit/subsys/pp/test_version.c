@@ -31,8 +31,8 @@ int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint_id, const uint
 }
 
 static int s_set_capabilities_count;
-static uint32_t s_capabilities;
-void pbl_pp_session_set_capabilities(struct pbl_pp_session *session, uint32_t capabilities) {
+static uint64_t s_capabilities;
+void pbl_pp_session_set_capabilities(struct pbl_pp_session *session, uint64_t capabilities) {
   pbl_test_assert_ptr_eq(session, &s_session);
   ++s_set_capabilities_count;
   s_capabilities = capabilities;
@@ -158,4 +158,14 @@ PBL_TEST(version, v2_response_has_no_capabilities) {
 
   pbl_test_assert_eq(s_set_capabilities_count, 1);
   pbl_test_assert_eq(s_capabilities, 0);
+}
+
+PBL_TEST(version, receive_high_capabilities) {
+  const uint8_t response[] = {0x01, HEADER_V1, 2, 4, 4, 2, 1, 0, 0, 0x80, 1, 0, 0, 0};
+  prv_receive(response, sizeof(response));
+  const struct pbl_pp_capabilities caps = {.flags = s_capabilities};
+  pbl_test_assert(caps.chat_history_support && caps.time64_support && caps.run_state_support);
+  pbl_test_assert(s_capabilities == (PBL_PP_CAP_CHAT_HISTORY | 0x80000001U));
+  prv_receive(response, sizeof(response) - 1);
+  pbl_test_assert(s_capabilities == 0x80000001U);
 }

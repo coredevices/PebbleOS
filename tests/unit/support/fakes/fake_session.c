@@ -23,7 +23,7 @@ struct pbl_pp_session {
   const struct pbl_pp_transport *transport;
   bool is_send_next_call_pending;
   enum pbl_pp_destination destination;
-  uint32_t capabilities;
+  uint64_t capabilities;
   uint8_t *temp_write_buffer;
   uint16_t endpoint_id;
   uint16_t bytes_written;
@@ -50,9 +50,9 @@ static struct pbl_pp_session *prv_get_hybrid(void) {
                                             nullptr);
 }
 
-static uint32_t s_capabilities = UINT32_MAX;
+static uint64_t s_capabilities = UINT64_MAX;
 
-void fake_comm_session_set_capabilities(uint32_t capabilities) {
+void fake_comm_session_set_capabilities(uint64_t capabilities) {
   s_capabilities = capabilities;
 }
 
@@ -61,11 +61,11 @@ bool pbl_pp_session_has_capability(const struct pbl_pp_session *session,
   return (s_capabilities & capability) != 0;
 }
 
-uint32_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session) {
+uint64_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session) {
   return prv_is_open(session) ? session->capabilities : 0U;
 }
 
-void pbl_pp_session_set_capabilities(struct pbl_pp_session *session, uint32_t capabilities) {
+void pbl_pp_session_set_capabilities(struct pbl_pp_session *session, uint64_t capabilities) {
   if (prv_is_open(session)) {
     session->capabilities = capabilities;
   }
@@ -421,7 +421,7 @@ void fake_comm_session_init(void) {
 
   s_session_close_call_count = 0;
   s_session_open_call_count = 0;
-  s_capabilities = UINT32_MAX;
+  s_capabilities = UINT64_MAX;
 }
 
 void fake_comm_session_cleanup(void) {
