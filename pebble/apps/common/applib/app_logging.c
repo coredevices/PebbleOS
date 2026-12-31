@@ -14,6 +14,8 @@ void app_log_vargs(uint8_t log_level, const char *src_filename, int src_line_num
   char log_buffer[LOG_BUFFER_LENGTH];
   static_assert(sizeof(log_buffer) > sizeof(AppLogBinaryMessage),
                 "log_buffer too small for AppLogBinaryMessage");
+  static_assert(APP_LOG_FILE_NAME_MAX_LENGTH == sizeof(((LogBinaryMessage *)0)->filename) - 1);
+  static_assert(APP_LOG_MESSAGE_MAX_LENGTH == sizeof(log_buffer) - sizeof(AppLogBinaryMessage) - 1);
 
   AppLogBinaryMessage *msg = (AppLogBinaryMessage *)log_buffer;
   sys_get_app_uuid(&msg->uuid);
