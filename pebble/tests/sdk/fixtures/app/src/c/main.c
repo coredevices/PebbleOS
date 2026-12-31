@@ -23,10 +23,23 @@ static void prv_tick(struct tm *tick_time, TimeUnits units_changed) {
   g_count++;
 }
 
+// Exercise both measurement and drawing from the app's unprivileged stack.
+static void prv_draw(Layer *layer, GContext *ctx) {
+  const GRect bounds = layer_get_bounds(layer);
+  GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+  const char *text = "Hello 525! Привет";
+  GSize size = graphics_text_layout_get_content_size(text, font, bounds, GTextOverflowModeWordWrap,
+                                                     GTextAlignmentCenter);
+  graphics_draw_text(ctx, text, font, bounds, GTextOverflowModeWordWrap, GTextAlignmentCenter,
+                     NULL);
+  APP_LOG(APP_LOG_LEVEL_INFO, "Drew text %d x %d", size.w, size.h);
+}
+
 int main(void) {
   s_now = time(NULL);
   localtime(&s_now);
   s_window = window_create();
+  layer_set_update_proc(window_get_root_layer(s_window), prv_draw);
   window_stack_push(s_window, g_count == 3);
   tick_timer_service_subscribe(MINUTE_UNIT, prv_tick);
   app_log(APP_LOG_LEVEL_INFO, g_names[0], g_count, g_names[1], g_other);

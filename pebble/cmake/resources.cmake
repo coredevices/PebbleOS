@@ -74,9 +74,27 @@ function(pbl_resources)
   set_property(DIRECTORY ${CMAKE_SOURCE_DIR} APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${PBL_RESOURCE_MAP_FILES} ${PBL_RESOURCES_PY} ${PBL_DOTCONFIG})
 
+  set(input_ball "${ball}")
+  if(freeink_manifest)
+    set(input_ball "${PROJECT_BINARY_DIR}/resources/stock.resball")
+    set(script "${PBL_BASE}/pebble/tools/freeink/system_assets.py")
+    set(inputs experts.bin FreeInkModel.inc FreeInkSlots.inc)
+    if(freeink_menus)
+      list(APPEND inputs menus.bin FreeInkMenus.h FreeInkDictionary.inc)
+    endif()
+    list(TRANSFORM inputs PREPEND "${FREEINK_SYSTEM_DIR}/")
+    add_custom_command(
+      OUTPUT "${ball}"
+      COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} "${script}"
+              "${FREEINK_SYSTEM_DIR}" "${input_ball}" "${ball}"
+      DEPENDS "${input_ball}" "${script}" "${freeink_manifest}" ${inputs}
+      COMMENT "Pack FreeInk system resources"
+      VERBATIM
+    )
+  endif()
   pbl_resource_command(
-    OUTPUT ${ball}
-    ARGS ball --manifest ${manifest} --output ${ball}
+    OUTPUT ${input_ball}
+    ARGS ball --manifest ${manifest} --output ${input_ball}
     DEPENDS ${PBL_RESO_FILES} ${dynamic} ${manifest}
     COMMENT "Building resource ball"
   )

@@ -157,13 +157,19 @@ def test_app_runs(app, rv32run, functions):
     binary = app / "abi" / ABI / BINARY / "pebble-app.bin"
     now = 0x1122334455667788
     window = SCRATCH + 0x40
+    layer = SCRATCH + 0x80
     calls, status = run(
-        rv32run, functions, binary, {"time": now, "window_create": window}
+        rv32run,
+        functions,
+        binary,
+        {"time": now, "window_create": window, "window_get_root_layer": layer},
     )
     assert [c.name for c in calls] == [
         "time",
         "localtime",
         "window_create",
+        "window_get_root_layer",
+        "layer_set_update_proc",
         "window_stack_push",
         "tick_timer_service_subscribe",
         "app_log",
@@ -178,11 +184,15 @@ def test_app_runs(app, rv32run, functions):
     assert by_name["localtime"].memory[0][:8] == struct.pack("<Q", now)
 
     # What a function returns reaches the next, with a value out of the data
+    assert by_name["window_get_root_layer"].args[0] == window
+    assert by_name["layer_set_update_proc"].args[0] == layer
     assert by_name["window_stack_push"].args[:2] == [window, 1]
     assert by_name["window_destroy"].args[0] == window
 
     # A function of the app, where the app was loaded
     image = Binary(read(binary))
+    draw = by_name["layer_set_update_proc"].args[1]
+    assert APP_BASE + 0x84 <= draw < APP_BASE + image.load_size
     units, handler = by_name["tick_timer_service_subscribe"].args[:2]
     assert units == 1 << 1  # MINUTE_UNIT
     assert APP_BASE + 0x84 <= handler < APP_BASE + image.load_size

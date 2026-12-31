@@ -9,7 +9,8 @@
 
 #include <pebble/services/system_message.h>
 
-// Slot of the built-in English language, which has no pack.
+// A select request with this value chooses English. In a list response it
+// means no installed slot is active. WatchVersion reports the actual locale.
 #define LANGUAGE_PACK_SLOT_ENGLISH 0xff
 
 typedef struct PBL_PACKED SysMsgLanguagePacksPayload {

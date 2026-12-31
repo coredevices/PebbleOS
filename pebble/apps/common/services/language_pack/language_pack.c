@@ -17,6 +17,10 @@
 #include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
 
+#ifdef PEBBLE_FREEINK_MENUS
+#include "freeink_catalog.h"
+#endif
+
 PBL_LOG_MODULE_DEFINE(service_language_pack, CONFIG_SERVICE_LANGUAGE_PACK_LOG_LEVEL);
 
 PBL_WIRE_CHANNEL_DEFINE(language_pack_chan);
@@ -43,6 +47,12 @@ static void prv_unset_catalog(void) {
   s_translating = false;
 }
 
+#ifdef PEBBLE_FREEINK_MENUS
+int freeink_catalog__read_resource(uint32_t offset, void *bytes, size_t count) {
+  return prv_read((void *)(uintptr_t)RESOURCE_ID_FREEINK_MENUS, offset, bytes, count);
+}
+#endif
+
 static void prv_set_catalog(void) {
   PBL_LOG_DBG("New language detected!");
   s_version = resource_get_version(SYSTEM_APP, s_resource_id);
@@ -50,11 +60,26 @@ static void prv_set_catalog(void) {
     prv_unset_catalog();
     return;
   }
-  const struct pbl_i18n_catalog catalog = {
+  struct pbl_i18n_catalog catalog = {
     .read = prv_read,
     .data = (void *)(uintptr_t)s_resource_id,
     .size = resource_size(SYSTEM_APP, s_resource_id),
   };
+#ifdef PEBBLE_FREEINK_MENUS
+  if (s_resource_id == RESOURCE_ID_FREEINK_MENUS) {
+    unsigned index = shell_prefs_get_language() - ShellLanguageBuiltIn;
+    if (index >= FI_MENU_COUNT || catalog.size != FI_MENU_TOTAL) {
+      prv_unset_catalog();
+      return;
+    }
+    s_version.crc = freeink_catalog__locales[index].id;
+    catalog = (struct pbl_i18n_catalog){
+      .read = freeink_catalog__read,
+      .data = (void *)&freeink_catalog__locales[index],
+      .size = FI_MENU_VIRTUAL_SIZE,
+    };
+  }
+#endif
   s_translating = pbl_i18n_set_catalog(&catalog) == 0;
 }
 
@@ -114,7 +139,14 @@ void language_pack_set_resource(uint32_t resource_id) {
   }
 
   s_resource_id = resource_id;
-  s_watch_handle = resource_watch(SYSTEM_APP, resource_id, prv_resource_changed_callback, NULL);
+#ifdef PEBBLE_FREEINK_MENUS
+  if (resource_id == RESOURCE_ID_FREEINK_MENUS) {
+    s_watch_handle = NULL;
+  } else
+#endif
+  {
+    s_watch_handle = resource_watch(SYSTEM_APP, resource_id, prv_resource_changed_callback, NULL);
+  }
 
   const uint32_t prev_language_id = prv_language_id();
   if (shell_prefs_get_language_english()) {

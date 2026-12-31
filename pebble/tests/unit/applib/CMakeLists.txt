@@ -87,6 +87,23 @@ pebble_unit_test(test_text_resources
   PLATFORMS default flint
 )
 
+pebble_unit_test(test_freeink_text
+  MODULES resources
+  SOURCES
+    subsys/logging/hexdump.c
+    pebble/subsys/graphics/fonts/codepoint.c
+    pebble/subsys/graphics/fonts/fonts.c
+    pebble/apps/common/applib/graphics/fonts.c
+    pebble/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/text/freeink.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/applib/test_text_resources_font_stub.c
+  INCLUDES pebble/tests/unit/applib/freeink pebble/subsys/graphics/text
+  DEFINES PEBBLE_FREEINK=1 RESOURCE_ID_FREEINK_SYSTEM=RESOURCE_ID_GOTHIC_18
+  PLATFORMS default flint
+)
+
 pebble_unit_test(test_system_resource_language_fonts
   SOURCES
     subsys/logging/hexdump.c

@@ -617,6 +617,22 @@ PBL_TEST(shell_prefs, language) {
   pbl_test_assert_eq(shell_prefs_get_language(), ShellLanguageInstalledPack);
 }
 
+PBL_TEST(shell_prefs, unsupported_stored_language) {
+  const bool english = false;
+  const uint8_t absent = ShellLanguageCount;
+  prv_store("langEnglish", &english, sizeof(english));
+  prv_store("language", &absent, sizeof(absent));
+  shell_prefs_init();
+  pbl_test_assert_eq(shell_prefs_get_language(), ShellLanguageEnglish);
+  pbl_test_assert(shell_prefs_get_language_english());
+
+  const uint8_t installed = ShellLanguageInstalledPack;
+  prv_store("language", &installed, sizeof(installed));
+  shell_prefs_init();
+  pbl_test_assert_eq(shell_prefs_get_language(), ShellLanguageInstalledPack);
+  pbl_test_assert(!shell_prefs_get_language_english());
+}
+
 PBL_TEST(shell_prefs, language_english) {
   shell_prefs_set_language_english(true);
   pbl_test_assert(shell_prefs_get_language_english());
