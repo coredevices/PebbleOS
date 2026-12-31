@@ -37,3 +37,11 @@ PBL_SYSCALL(bool, sys_mic_capture_is_active, (VAL, uint32_t, session)) {
   return false;
 #endif
 }
+
+PBL_SYSCALL(bool, sys_mic_capture_set_gain, (VAL, uint32_t, session), (VAL, int32_t, gain_mdb)) {
+#ifdef CONFIG_SERVICE_MIC_CAPTURE
+  return mic_capture_service_set_gain(pebble_task_get_current(), session, gain_mdb);
+#else
+  return false;
+#endif
+}

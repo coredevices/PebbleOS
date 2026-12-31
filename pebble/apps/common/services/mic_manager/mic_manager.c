@@ -173,6 +173,14 @@ void mic_manager_release(MicClient client) {
   prv_unlock();
 }
 
+bool mic_manager_set_gain(MicClient client, int32_t gain_mdb) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  const bool rv =
+      (client != MicClientNone) && (s_state.owner == client) && mic_source_set_gain(gain_mdb);
+  prv_unlock();
+  return rv;
+}
+
 void mic_manager_set_dictation_active(bool active) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   s_state.dictation_active = active;

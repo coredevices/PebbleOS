@@ -92,6 +92,11 @@ bool mic_capture_is_active(void) {
   return state && state->session && sys_mic_capture_is_active(state->session);
 }
 
+bool mic_capture_set_gain(int32_t gain_mdb) {
+  MicCaptureState *state = prv_state();
+  return state && state->session && sys_mic_capture_set_gain(state->session, gain_mdb);
+}
+
 void mic_capture_state_init(MicCaptureState *state) {
   *state = (MicCaptureState){
     .subscriber = {

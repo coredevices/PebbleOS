@@ -22,6 +22,22 @@ MicCaptureStartResult result = mic_capture_start((MicCaptureHandlers) {
 // Later: mic_capture_stop();
 ```
 
+SDK revision 122 adds `mic_capture_set_gain`, which sets the microphone gain
+of the running capture in thousandths of a decibel:
+
+```c
+if (mic_capture_start(handlers, NULL) == MicCaptureStartOk) {
+  mic_capture_set_gain(42000);  // +42 dB
+}
+```
+
+The gain is absolute and clamped to the range of the watch's microphone. On
+the SF32LB52 watches, such as the Pebble Time 2, that is -15 to +45 dB with a
+default of +36 dB; other models have other ranges and defaults. It
+applies to that capture only: the default is back once it ends, so dictation,
+phone streaming, calls and other apps are not affected. It returns false
+when the app is not capturing.
+
 Declare `manifestVersion: 2` and `usesPermissions: ["WatchMicrophone"]` in
 the `pebble` block of `package.json`. The updated phone app syncs only
 explicitly allowed Microphone decisions for installed apps while its

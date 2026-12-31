@@ -221,6 +221,13 @@ bool mic_capture_service_is_active(PebbleTask task, uint32_t session) {
   return active;
 }
 
+bool mic_capture_service_set_gain(PebbleTask task, uint32_t session, int32_t gain_mdb) {
+  // Unlocked before the manager is called, see prv_release(). A capture that ends meanwhile no
+  // longer owns the mic, and only the calling task could start another.
+  return mic_capture_service_is_active(task, session) &&
+         mic_manager_set_gain(MicClientAppCapture, gain_mdb);
+}
+
 void mic_capture_service_stop(PebbleTask task, uint32_t session) {
   MicCaptureBuffers *buffers;
   pbl_mutex_lock(&s_lock, PBL_FOREVER);

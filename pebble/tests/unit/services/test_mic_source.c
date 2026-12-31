@@ -12,9 +12,10 @@
 #include <pbl_test.h>
 #include <services/mic_manager/mic_source.h>
 
-#define PERIOD_FRAMES  320
-#define FIFO_MAX_BYTES (320 * 16 * sizeof(int16_t))
-#define FIFO_MIN_BYTES (128 * 16 * sizeof(int16_t))
+#define PERIOD_FRAMES    320
+#define DEFAULT_GAIN_MDB 36000
+#define FIFO_MAX_BYTES   (320 * 16 * sizeof(int16_t))
+#define FIFO_MIN_BYTES   (128 * 16 * sizeof(int16_t))
 
 // Fake microphone
 ////////////////////////////////////////////////////////////////
@@ -49,6 +50,25 @@ int pbl_audio_stop(const struct pbl_audio *audio, enum pbl_audio_dir dir) {
   pbl_test_assert_eq(dir, PBL_AUDIO_CAPTURE);
   s_running = false;
   s_stop_count++;
+  return 0;
+}
+
+static int32_t s_gain;
+static int s_set_gain_count;
+
+int pbl_audio_get_caps(const struct pbl_audio *audio, enum pbl_audio_dir dir,
+                       struct pbl_audio_caps *caps) {
+  *caps = (struct pbl_audio_caps){.gain_default_mdb = DEFAULT_GAIN_MDB};
+  return 0;
+}
+
+int pbl_audio_set_gain(const struct pbl_audio *audio, enum pbl_audio_dir dir, int32_t gain_mdb) {
+  pbl_test_assert_ptr_eq(audio, MIC);
+  pbl_test_assert_eq(dir, PBL_AUDIO_CAPTURE);
+  // Another user may have the device otherwise
+  pbl_test_assert(s_running);
+  s_gain = gain_mdb;
+  s_set_gain_count++;
   return 0;
 }
 
@@ -197,6 +217,8 @@ PBL_TEST_SETUP(mic_source) {
   s_start_count = 0;
   s_stop_count = 0;
   s_periods_given_back = 0;
+  s_gain = DEFAULT_GAIN_MDB;
+  s_set_gain_count = 0;
   s_buf_alloc_fails = false;
   s_buf_live = 0;
   s_max_free = 64 * 1024;
@@ -392,6 +414,24 @@ PBL_TEST(mic_source, stop_ends_the_stream) {
 
   // And it starts again.
   pbl_test_assert(mic_source_start(prv_handler, nullptr, s_frame, FRAME_LEN));
+}
+
+PBL_TEST(mic_source, gain_lasts_until_the_stop) {
+  pbl_test_assert(!mic_source_set_gain(42000));
+  pbl_test_assert(mic_source_start(prv_handler, nullptr, s_frame, FRAME_LEN));
+
+  pbl_test_assert(mic_source_set_gain(42000));
+  pbl_test_assert_eq(s_gain, 42000);
+
+  mic_source_stop();
+  pbl_test_assert_eq(s_gain, DEFAULT_GAIN_MDB);
+  pbl_test_assert(!mic_source_set_gain(42000));
+  pbl_test_assert_eq(s_set_gain_count, 2);
+
+  // A recording that leaves the gain alone does not write it
+  pbl_test_assert(mic_source_start(prv_handler, nullptr, s_frame, FRAME_LEN));
+  mic_source_stop();
+  pbl_test_assert_eq(s_set_gain_count, 2);
 }
 
 PBL_TEST(mic_source, dispatch_after_stop_delivers_nothing) {
