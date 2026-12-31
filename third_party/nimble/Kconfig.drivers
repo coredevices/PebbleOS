@@ -8,17 +8,6 @@ config NIMBLE_DRIVER_NRF5X
 menu "nRF5x radio driver"
 visible if NIMBLE_DRIVER_NRF5X
 
-config NIMBLE_BLE_PHY_VARIABLE_TIFS
-    bool "API to set custom T_ifs (inter-frame spacing) for each transition"
-    default n if NIMBLE_DRIVER_NRF5X
-    help
-      Enables API to set custom T_ifs (inter-frame spacing) for each
-      transition. T_ifs is reset to default value after each transition.
-      When disabled, 150us is always used which enables some build-time
-      optimizations by compiler.
-
-      Experimental upstream.
-
 config NIMBLE_BLE_PHY_EXTENDED_TIFS
     int "BLE PHY extended TIFS"
     range 0 4 if NIMBLE_DRIVER_NRF5X
@@ -81,6 +70,13 @@ config NIMBLE_BLE_PHY_NRF5340_VDDH
       power source. If connected PHY driver will make use of high
       voltage operation mode for additional TX power levels (+3, +2, +1,
       -9, -13, -17, -37).
+
+config NIMBLE_BLE_PHY_RFCLK_CUSTOM
+    bool "Porting layer provides the RF clock control of the PHY, e.g"
+    default n if NIMBLE_DRIVER_NRF5X
+    help
+      The porting layer provides the RF clock control of the PHY, e.g.
+      to request the HFXO from its OS.
 
 config NIMBLE_BLE_PHY_UBLOX_BMD345_PUBLIC_ADDR
     bool "BLE PHY ublox bmd345 public addr"

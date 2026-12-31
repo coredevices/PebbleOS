@@ -266,6 +266,17 @@ config NIMBLE_BLE_LL_CFG_FEAT_LE_ENCRYPTION
       This option enables/disables encryption support in the controller.
       This option saves both both code and RAM.
 
+config NIMBLE_BLE_LL_ENC_SHORT_PKT_CNTR
+    bool "BLE LL enc short pkt cntr"
+    default n if NIMBLE_CONTROLLER
+    help
+      Use shortened 32-bit packet counter for connection encryption
+      instead of 39-bit counter defined by specification. This saves
+      some RAM and code, but violates specification: packet counter
+      wraps after 2^32 packets resulting in either MIC failure (if peer
+      uses 39-bit counter) or CCM nonce reuse (if peer also truncates
+      counter) for the remaining part of the connection.
+
 config NIMBLE_BLE_LL_CFG_FEAT_CONN_PARAM_REQ
     bool "Connection parameter request procedure"
     default y if NIMBLE_CONTROLLER && (NIMBLE_BLE_LL_ROLE_CENTRAL || NIMBLE_BLE_LL_ROLE_PERIPHERAL)
@@ -285,12 +296,11 @@ config NIMBLE_BLE_LL_CFG_FEAT_PERIPH_INIT_FEAT_XCHG
       on code or ram size
 
 config NIMBLE_BLE_LL_CFG_FEAT_LE_PING
-    bool "This option allows a controller to send/receive LE pings"
+    bool "LE Ping procedure"
     default NIMBLE_BLE_LL_CFG_FEAT_LE_ENCRYPTION if NIMBLE_CONTROLLER
     help
-      This option allows a controller to send/receive LE pings.
-      Currently, this feature is not implemented by the controller so
-      turning it on or off has no effect.
+      This option enables/disables LE Ping procedure and Authenticated
+      Payload Timeout support in the controller.
 
 config NIMBLE_BLE_LL_CFG_FEAT_DATA_LEN_EXT
     bool "Data length update procedure in the controller"
@@ -393,6 +403,7 @@ config NIMBLE_BLE_LL_ADV_CODING_SELECTION
 
 config NIMBLE_BLE_LL_PERIODIC_ADV_SYNC_BIGINFO_REPORTS
     bool "Handling BIGInfo data"
+    default y if NIMBLE_CONTROLLER && NIMBLE_BLE_LL_ISO_BROADCAST_SYNC
     default NIMBLE_BLE_PERIODIC_ADV_SYNC_BIGINFO_REPORTS if NIMBLE_CONTROLLER
     help
       Experimental upstream.
@@ -483,6 +494,19 @@ config NIMBLE_BLE_LL_HCI_VS_SET_SCAN_CFG
 
       NimBLE restrictions, which Kconfig does not enforce:
         - BLE_LL_HCI_VS if 1
+
+config NIMBLE_BLE_LL_HCI_VS_SET_BIG_PADV_OFFSET
+    bool "HCI command to set offset between BIG event"
+    default n if NIMBLE_CONTROLLER
+    help
+      Enables HCI command to set offset between BIG event and event of
+      periodic advertising attached to this BIG, see
+      BLE_LL_ISO_BIG_PADV_OFFSET. New offset is used for BIGs created
+      after the command.
+
+      NimBLE restrictions, which Kconfig does not enforce:
+        - BLE_LL_HCI_VS if 1
+        - BLE_LL_ISO_BROADCASTER if 1
         - BLE_LL_CFG_FEAT_LL_EXT_ADV if 1
         - BLE_LL_ROLE_OBSERVER if 1
 
@@ -578,6 +602,43 @@ config NIMBLE_BLE_LL_ISO_BROADCASTER
 
       NimBLE restrictions, which Kconfig does not enforce:
         - BLE_LL_ISO if 1
+        - BLE_LL_CFG_FEAT_LL_PERIODIC_ADV if 1
+
+config NIMBLE_BLE_LL_ISO_BROADCAST_SYNC
+    bool "Isochronous Broadcast Streams Synchronization state"
+    default n if NIMBLE_CONTROLLER
+    help
+      Experimental upstream.
+
+      NimBLE restrictions, which Kconfig does not enforce:
+        - BLE_LL_ISO if 1
+
+config NIMBLE_BLE_LL_ISO_BROADCAST_SYNC_MAX_BIG
+    int "Maximum number of concurrent broadcast isochronous groups sync"
+    default 1 if NIMBLE_CONTROLLER
+    default 0
+    help
+      Experimental upstream.
+
+config NIMBLE_BLE_LL_ISO_BROADCAST_SYNC_MAX_BIS
+    int "BLE LL ISO broadcast sync maximum BIS"
+    default 2 if NIMBLE_CONTROLLER
+    default 0
+    help
+      Maximum number of concurrent broadcast isochronous streams per
+      group.
+
+      Experimental upstream.
+
+config NIMBLE_BLE_LL_ISO_BROADCAST_SYNC_MAX_BN
+    int "Maximum number of bursts"
+    default 2 if NIMBLE_CONTROLLER
+    default 0
+    help
+      Maximum number of bursts that can be received per broadcast
+      isochronous stream event.
+
+      Experimental upstream.
 
 config NIMBLE_BLE_LL_ISO_HCI_FEEDBACK_INTERVAL_MS
     int "ISO synchronization feedback using vendor-specific HCI event"
@@ -613,6 +674,24 @@ config NIMBLE_BLE_LL_ISO_HCI_DISCARD_THRESHOLD
 
       Experimental upstream.
 
+config NIMBLE_BLE_LL_ISOAL_MUX_DROP_LATE
+    bool "Discarding of SDUs"
+    default n if NIMBLE_CONTROLLER
+    help
+      Enables discarding of SDUs that missed their ISO event, for
+      unframed ISO data. If more SDUs than required for single event
+      (i.e. including pre-transmissions) are queued at the start of an
+      ISO event, the controller drops the oldest SDUs so only the SDUs
+      required for the event remain, and notifies host as if they were
+      sent. Otherwise an SDU that missed its event delays every next SDU
+      by one ISO interval. Not suitable for a host that queues SDUs
+      ahead of time, e.g. with BLE_LL_ISOAL_MUX_PREFILL.
+
+      Experimental upstream.
+
+      NimBLE restrictions, which Kconfig does not enforce:
+        - !BLE_LL_ISOAL_MUX_PREFILL if 1
+
 config NIMBLE_BLE_LL_ISOAL_MUX_PREFILL
     bool "BLE LL isoal mux prefill"
     default n if NIMBLE_CONTROLLER
@@ -624,6 +703,19 @@ config NIMBLE_BLE_LL_ISOAL_MUX_PREFILL
 
       Experimental upstream.
 
+config NIMBLE_BLE_LL_ISO_BIG_PADV_OFFSET
+    int "Offset (in microseconds) between BIG event"
+    default 200 if NIMBLE_CONTROLLER
+    default 0
+    help
+      Offset (in microseconds) between BIG event and event of periodic
+      advertising attached to this BIG. Positive value places periodic
+      advertising event after BIG event, offset is counted from end of
+      BIG event to start of periodic advertising event. Negative value
+      places periodic advertising event before BIG event, offset is
+      counted from start of periodic advertising event to start of BIG
+      event, so periodic advertising data has to fit in it.
+
 config NIMBLE_BLE_LL_CHANNEL_SOUNDING
     bool "Channel Sounding"
     default NIMBLE_BLE_CHANNEL_SOUNDING if NIMBLE_CONTROLLER
@@ -631,7 +723,7 @@ config NIMBLE_BLE_LL_CHANNEL_SOUNDING
       Experimental upstream.
 
       NimBLE restrictions, which Kconfig does not enforce:
-        - (BLE_VERSION >= 54) if 1
+        - (BLE_VERSION >= 60) if 1
 
 config NIMBLE_BLE_LL_SYSINIT_STAGE
     int "Sysinit stage for the NimBLE controller"

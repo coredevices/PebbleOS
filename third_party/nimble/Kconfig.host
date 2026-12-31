@@ -195,6 +195,11 @@ config NIMBLE_BLE_SM_THEIR_KEY_DIST
       BLE_SM_PAIR_KEY_DIST_ID 0x04: BLE_SM_PAIR_KEY_DIST_SIGN 0x08:
       BLE_SM_PAIR_KEY_DIST_LINK
 
+config NIMBLE_BLE_SM_MIN_KEY_SIZE
+    int "Minimum encryption key size accepted during pairing"
+    range 7 16
+    default 7
+
 config NIMBLE_BLE_SM_SC_DEBUG_KEYS
     bool "SM debug mode"
     help

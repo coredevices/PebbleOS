@@ -118,14 +118,6 @@ static int prv_handle_pairing_request(const struct ble_gap_event *event) {
 
 static int prv_handle_repeat_pairing(const struct ble_gap_event *event) {
 #if MYNEWT_VAL(BLE_SM_SC_ONLY) && (MYNEWT_VAL(BLE_SM_IO_CAP) == BLE_HS_IO_DISPLAY_YESNO)
-  struct ble_gap_conn_desc desc;
-  int rc;
-
-  rc = ble_gap_conn_find(event->repeat_pairing.conn_handle, &desc);
-  if (rc != 0) {
-    return rc;
-  }
-
   /* Addresses can be spoofed: only drop a bond while the user is pairing. */
   if (!pbl_bt__pairability_is_enabled()) {
     PBL_LOG_WRN("Repeat pairing ignored: not pairable");
@@ -133,7 +125,7 @@ static int prv_handle_repeat_pairing(const struct ble_gap_event *event) {
   }
 
   PBL_LOG_INFO("Repeat pairing: deleting stored peer keys and retrying");
-  ble_store_util_delete_peer(&desc.peer_id_addr);
+  ble_store_util_delete_peer(&event->repeat_pairing.peer_id_addr);
 
   return BLE_GAP_REPEAT_PAIRING_RETRY;
 #else

@@ -116,6 +116,9 @@ config NIMBLE_BLE_ISO_TEST
 
 config NIMBLE_BLE_CHANNEL_SOUNDING
     bool "Channel Sounding"
+    help
+      NimBLE restrictions, which Kconfig does not enforce:
+        - (BLE_VERSION >= 60) if 1
 
 config NIMBLE_BLE_HCI_VS
     bool "NimBLE specific vendor HCI commands"
