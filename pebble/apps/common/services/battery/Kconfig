@@ -45,8 +45,8 @@ config SERVICE_BATTERY_IDLE_CURRENT_UA
       Average current of the idle device. The charger measures the current
       while the CPU is awake to request it, so a light load reads several
       mA high. When unplugged and the measured current is below what the
-      charger measures accurately, the fuel gauge assumes this current
-      instead. 0 disables it.
+      charger measures accurately, or on the charger once the charge
+      completes, the fuel gauge assumes this current instead. 0 disables it.
 
 config SERVICE_BATTERY_LOW_POWER_PERCENT
     int "Low power threshold (%)"

@@ -219,10 +219,11 @@ static float prv_gauge_update(const struct pbl_charger_measurements *constants, 
 
   pct = prv_gauge_process(constants, (float)dt_ticks / (float)PBL_TICK_HZ);
 
-  // Below the measurement's accuracy, let the gauge assume the idle current
-  // until the next update.
-  if ((CONFIG_SERVICE_BATTERY_IDLE_CURRENT_UA > 0) && !is_plugged &&
-      (constants->current_ua < IDLE_MAX_CURRENT_UA)) {
+  // Below the measurement's accuracy, or on the charger once the charge
+  // completes, let the gauge assume the idle current until the next update.
+  if ((CONFIG_SERVICE_BATTERY_IDLE_CURRENT_UA > 0) &&
+      (is_plugged ? (chg_status == PBL_CHARGER_STATUS_FULL)
+                  : (constants->current_ua < IDLE_MAX_CURRENT_UA))) {
     nrf_fuel_gauge_idle_set((float)constants->voltage_mv / 1000.0f,
                             (float)constants->temp_mc / 1000.0f,
                             (float)CONFIG_SERVICE_BATTERY_IDLE_CURRENT_UA / 1000000.0f);
