@@ -7,11 +7,28 @@
 
 #include <pbl/kernel/malloc.h>
 
-/* Override memory allocation functions to use the kernel heap */
+/* Override memory allocation functions to use the kernel heap, or the app's in an unprivileged app:
+ * the JavaScript engine encodes in there */
+#ifdef CONFIG_MODDABLE_XS
+#include <pbl/kernel/syscall.h>
+
+#include <pebble/applib/applib_malloc.h>
+
 static inline void *speex_alloc(int size) {
-  return pbl_zalloc_check((size_t)size);
+  return pbl_is_user_context() ? applib_zalloc((size_t)size) : pbl_zalloc_check((size_t)size);
 }
-static inline void *speex_alloc_scratch(int size) {
+static inline void *speex_realloc(void *ptr, int size) {
+  return pbl_is_user_context() ? applib_realloc(ptr, (size_t)size) : pbl_realloc(ptr, (size_t)size);
+}
+static inline void speex_free(void *ptr) {
+  if (pbl_is_user_context()) {
+    applib_free(ptr);
+  } else {
+    pbl_free(ptr);
+  }
+}
+#else
+static inline void *speex_alloc(int size) {
   return pbl_zalloc_check((size_t)size);
 }
 static inline void *speex_realloc(void *ptr, int size) {
@@ -20,8 +37,12 @@ static inline void *speex_realloc(void *ptr, int size) {
 static inline void speex_free(void *ptr) {
   pbl_free(ptr);
 }
+#endif
+static inline void *speex_alloc_scratch(int size) {
+  return speex_alloc(size);
+}
 static inline void speex_free_scratch(void *ptr) {
-  pbl_free(ptr);
+  speex_free(ptr);
 }
 
 /* Override debug/warning functions to be no-ops for embedded system */
