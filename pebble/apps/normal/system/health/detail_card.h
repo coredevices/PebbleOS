@@ -63,14 +63,20 @@ typedef struct HealthDetailChart {
   void *context;
 } HealthDetailChart;
 
-typedef void (*HealthDetailHeaderDrawCallback)(GContext *ctx, const GRect *bounds, void *context);
+typedef void (*HealthDetailPageDrawCallback)(GContext *ctx, const GRect *bounds, void *context);
 
 //! A page of its own drawn ahead of everything else (a hero page)
 typedef struct HealthDetailHeader {
   int16_t height;
-  HealthDetailHeaderDrawCallback draw;
+  HealthDetailPageDrawCallback draw;
   void *context;
 } HealthDetailHeader;
+
+//! A page of its own drawn after everything else
+typedef struct HealthDetailExtraPage {
+  HealthDetailPageDrawCallback draw;
+  void *context;
+} HealthDetailExtraPage;
 
 typedef struct HealthDetailCardConfig {
   GColor bg_color;
@@ -86,8 +92,9 @@ typedef struct HealthDetailCardConfig {
   HealthDetailZone *zones;
   //! Chart the zones, one bar per day, under the headings and subtitles
   bool show_week_chart;
-  const HealthDetailChart *chart;   //!< Optional, NULL for none
-  const HealthDetailHeader *header; //!< Optional, NULL for none
+  const HealthDetailChart *chart;          //!< Optional, NULL for none
+  const HealthDetailHeader *header;        //!< Optional, NULL for none
+  const HealthDetailExtraPage *extra_page; //!< Optional, NULL for none
   void *data;
 } HealthDetailCardConfig;
 
@@ -120,8 +127,9 @@ typedef struct HealthDetailCard {
   HealthDetailZone *zones;
   bool show_week_chart;
 
-  HealthDetailChart chart;   //!< No chart when draw is NULL
-  HealthDetailHeader header; //!< No header when draw is NULL
+  HealthDetailChart chart;          //!< No chart when draw is NULL
+  HealthDetailHeader header;        //!< No header when draw is NULL
+  HealthDetailExtraPage extra_page; //!< No extra page when draw is NULL
 
   //! A button page turn feeds the paper a step at a time, printing each new strip
   AppTimer *feed_timer;
@@ -159,7 +167,7 @@ void health_detail_card_set_render_day_zones(HealthDetailZone *zones, int16_t *n
 
 //! Where content spanning the given rows of a page goes: inside the page's margins, and on round
 //! displays narrowed to fit the circle
-//! @param page the page, as passed to a HealthDetailHeaderDrawCallback
+//! @param page the page, as passed to a HealthDetailPageDrawCallback
 //! @param y the top of the content, relative to the page
 //! @param h the height of the content
 GRect health_detail_card_page_column(const GRect *page, int16_t y, int16_t h);
