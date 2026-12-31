@@ -21,6 +21,7 @@ struct arch_user_call {
   uintptr_t entry_sp;
   uintptr_t outer_syscall_lr;
   uintptr_t outer_syscall_sp;
+  bool outer_syscall_fp;
   bool active;
 };
 #endif
@@ -52,6 +53,8 @@ struct pbl_arch_thread {
   uintptr_t syscall_lr;
   //! Stack pointer the syscall in progress was made from.
   uintptr_t syscall_sp;
+  //! The syscall in progress was made with FP state.
+  bool syscall_fp;
   struct arch_user_call user_call;
   //! Has run unprivileged, so arch_cur_user follows it.
   bool user;
