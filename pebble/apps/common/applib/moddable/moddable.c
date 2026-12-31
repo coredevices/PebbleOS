@@ -3,57 +3,37 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include <stddef.h>
 
-#include <pbl/kernel/syscall.h>
-#include <pbl/pp/endpoint.h>
-
-#include <logging/logging_private.h>
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/moddable/moddable.h>
-#include <pebble/applib/moddable/moddable_private.h>
-#include <pebble/services/evented_timer.h>
+#include <pebble/applib/moddable/moddable_syscalls.h>
 #include <pebble/syscalls.h>
-#include <pebble/ui/dialogs/expandable_dialog.h>
 
 #ifdef CONFIG_MODDABLE_XS
-#include <pbl/kernel/malloc.h>
+#include <string.h>
 
 #include <moddableAppState.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/core/event_loop.h>
-#include <pebble/process_management/app_manager.h>
-#include <pebble/shell/normal/watchface.h>
-#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/applib/app_timer.h>
 #include <xsHost.h>
 #include <xsHosts.h>
 #include <xsffi.h>
 #include <xsmc.h>
 
-void xsbug_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *msg, size_t length);
+//! @file moddable.c
+//!
+//! All of this runs in the app, without privilege: what it needs from the kernel goes through
+//! syscalls.
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_XSBUG, xsbug_protocol_msg_callback);
-
-static ExpandableDialog *prv_create_fatal_dialog(const char *message) {
-  ExpandableDialog *dialog = expandable_dialog_create("");
-  Dialog *base_dialog = expandable_dialog_get_dialog(dialog);
-  expandable_dialog_set_header(dialog, "Alloy: Fatal Error");
-  dialog_set_text(base_dialog, message);
-  dialog_set_icon(base_dialog, RESOURCE_ID_GENERIC_WARNING_SMALL);
-  dialog_set_fullscreen(base_dialog, true);
-  expandable_dialog_show_action_bar(dialog, false);
-  return dialog;
+static void prv_show_fatal_error(const char *message) {
+  // The text can be in flash, which syscalls do not accept
+  char text[MODDABLE_FATAL_ERROR_MAX_LEN + 1];
+  strncpy(text, message, sizeof(text) - 1);
+  text[sizeof(text) - 1] = '\0';
+  sys_moddable_show_fatal_error(text);
 }
 
-static void prv_watchface_fatal_error(void *data) {
-  ExpandableDialog *dialog = prv_create_fatal_dialog(data);
-  pbl_free(data);
-  // Keep the warning above the safe watchface until it is dismissed.
-  expandable_dialog_push(dialog, modal_manager_get_window_stack(ModalPriorityAlert));
-  watchface_set_default_install_id(INSTALL_ID_INVALID);
-  watchface_launch_default(nullptr);
-}
-
-void moddable_cleanup(void) {
+static void prv_delete_machine(void) {
   ModdablePebbleAppState state = (ModdablePebbleAppState)app_state_get_js_memory_api_context();
 
   if (state->the)
@@ -65,36 +45,8 @@ void moddable_cleanup(void) {
   extern void modTimerExit(void);
   modTimerExit();
 
-  while (state->debugFragments) {
-    DebugFragment f = state->debugFragments;
-    state->debugFragments = f->next;
-    pbl_free(f);
-  }
-
   app_state_set_js_memory_api_context(nullptr);
   app_free(state);
-}
-
-typedef struct {
-  txBuildFFI build_ffi;
-  txMachine *the;
-  txAPI *api;
-} BuildFFICall;
-
-static txBuildFFI s_app_build_ffi;
-
-static void prv_build_ffi_unprivileged_cb(void *data) {
-  BuildFFICall *call = data;
-  call->build_ffi(call->the, call->api);
-}
-
-static void prv_build_ffi(txMachine *the, txAPI *api) {
-  BuildFFICall call = {
-    .build_ffi = s_app_build_ffi,
-    .the = the,
-    .api = api,
-  };
-  pbl_user_call(prv_build_ffi_unprivileged_cb, &call);
 }
 
 // Minimum recordSize for the original struct (without flags field)
@@ -104,17 +56,23 @@ static void prv_build_ffi(txMachine *the, txAPI *api) {
 #define kModdableCreationRecordFFISize \
   (offsetof(ModdableCreationRecord, fxBuildFFI) + sizeof(((ModdableCreationRecord *)0)->fxBuildFFI))
 
-void moddable_create_machine(const ModdableCreationRecord *cr, uint32_t record_size) {
+void moddable_createMachine(ModdableCreationRecord *cr) {
+  if (app_state_get_js_memory_api_context() != nullptr) {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "XS machine already running");
+    return;
+  }
+
+  const uint32_t record_size = cr ? cr->recordSize : 0;
   uint32_t flags = 0;
 
   ModdablePebbleAppState state = app_zalloc_check(sizeof(ModdablePebbleAppStateRecord));
-  state->eventedTimer = EVENTED_TIMER_INVALID_ID;
   app_state_set_js_memory_api_context((void *)state);
 
   // Read flags if the record is large enough to include them
   if (cr) {
     if (record_size < kModdableCreationRecordMinSize) {
       APP_LOG(APP_LOG_LEVEL_ERROR, "invalid recordSize");
+      prv_delete_machine();
       return;
     }
 
@@ -123,7 +81,7 @@ void moddable_create_machine(const ModdableCreationRecord *cr, uint32_t record_s
   }
 
   // Don't log instrumentation if nobody is listening to APP_LOG over BT
-  if (!app_log_is_bt_enabled())
+  if (!sys_moddable_is_log_enabled())
     flags &= ~(kModdableCreationFlagLogInstrumentation | kModdableCreationFlagDebug);
 
   state->creationFlags = flags;
@@ -139,6 +97,7 @@ void moddable_create_machine(const ModdableCreationRecord *cr, uint32_t record_s
     if (stack || slot || chunk) {
       if (!stack || !slot || !chunk) {
         APP_LOG(APP_LOG_LEVEL_ERROR, "invalid ModdableCreationRecord");
+        prv_delete_machine();
         return;
       }
 
@@ -169,15 +128,14 @@ void moddable_create_machine(const ModdableCreationRecord *cr, uint32_t record_s
   xsMachine *the = modCloneMachine(&creation, nullptr);
   if (nullptr == the) {
     APP_LOG(APP_LOG_LEVEL_ERROR, "failed to allocate XS machine");
-    moddable_cleanup();
+    prv_delete_machine();
     return;
   }
 
   state->the = the;
-  s_app_build_ffi = (txBuildFFI)fxBuildFFI;
-  state->fxBuildFFI = fxBuildFFI ? (void *)prv_build_ffi : nullptr;
+  state->fxBuildFFI = fxBuildFFI;
 
-  evented_timer_register(1, false, (EventedTimerCallback)modRunMachineSetup, the);
+  app_timer_register(1, (AppTimerCallback)modRunMachineSetup, the);
 
   xsBeginHostExit(the);
   app_event_loop();
@@ -186,56 +144,23 @@ void moddable_create_machine(const ModdableCreationRecord *cr, uint32_t record_s
   int exitStatus = the->exitStatus;
   char *abortReason = state->abortReason;
   state->abortReason = nullptr;
-  moddable_cleanup();
+  prv_delete_machine();
 
   if ((xsNormalExit != exitStatus) && (xsDebuggerExit != exitStatus)) {
-    const char *message = abortReason ? abortReason : fxAbortString(exitStatus);
-    if (sys_app_is_watchface()) {
-      char *warning = pbl_strdup_check(message);
-      if (abortReason)
-        c_free(abortReason);
-      main_work_call(prv_watchface_fatal_error, warning);
-      app_event_loop();
-      return;
-    }
-
-    ExpandableDialog *dialog = prv_create_fatal_dialog(message);
+    prv_show_fatal_error(abortReason ? abortReason : fxAbortString(exitStatus));
     if (abortReason)
       c_free(abortReason);
 
-    app_expandable_dialog_push(dialog);
-
-    app_event_loop();
+    // The error is shown above what runs next: the default watchface, once the kernel closes this
+    // one, or what the app exits to.
+    if (sys_app_is_watchface())
+      app_event_loop();
   }
-}
-
-PBL_SYSCALL(void, moddable_createMachine, (VAL, ModdableCreationRecord *, cr)) {
-  uint32_t record_size = 0;
-
-  if (from_user) {
-    const PebbleProcessMd *md = app_manager_get_current_app_md();
-    if (pebble_task_get_current() != PebbleTask_App || md == nullptr || !md->is_moddable_app ||
-        app_state_get_js_memory_api_context() != nullptr) {
-      pbl_syscall_fail();
-    }
-  }
-
-  if (cr) {
-    if (from_user) {
-      pbl_syscall_verify_user(cr, sizeof(cr->recordSize));
-    }
-    record_size = cr->recordSize;
-    if (from_user && record_size >= offsetof(ModdableCreationRecord, flags)) {
-      pbl_syscall_verify_user(cr, record_size);
-    }
-  }
-
-  moddable_create_machine(cr, record_size);
 }
 
 #else
 
-PBL_SYSCALL(void, moddable_createMachine, (VAL, ModdableCreationRecord *, cr)) {
+void moddable_createMachine(ModdableCreationRecord *cr) {
   APP_LOG(APP_LOG_LEVEL_ERROR, "Moddable XS not supported in this build");
 }
 #endif

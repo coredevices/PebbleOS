@@ -11,23 +11,9 @@
 
 #include <pebble/applib/applib_malloc.h>
 #include <pebble/core/pebble_tasks.h>
-#include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
-
-// Alloy apps run privileged, but their allocations must fail like any other 3rd party app's.
-static bool prv_is_moddable_app(void) {
-#ifdef CONFIG_MODDABLE_XS
-  if (pebble_task_get_current() != PebbleTask_App) {
-    return false;
-  }
-  const PebbleProcessMd *md = app_manager_get_current_app_md();
-  return md && md->is_moddable_app;
-#else
-  return false;
-#endif
-}
 
 // The heap of the process this runs for; the kernel's own UI uses the kernel heap.
 static struct pbl_heap *prv_heap(void) {
@@ -43,7 +29,7 @@ static struct pbl_heap *prv_heap(void) {
 
 // Only 3rd party apps, which run unprivileged, are expected to handle running out of memory.
 static void *prv_check(struct pbl_heap *heap, void *result, size_t size, uintptr_t caller) {
-  if (!result && size && !pbl_is_user_context() && !prv_is_moddable_app()) {
+  if (!result && size && !pbl_is_user_context()) {
     pbl_heap_oom(heap, size, caller);
   }
   return result;
