@@ -317,6 +317,23 @@ PBL_TEST(fuel_gauge, reported_never_drops_while_charging) {
   }
 }
 
+PBL_TEST(fuel_gauge, plug_in_between_samples) {
+  Cell c = {.soc = 0.3, .t = 25.0};
+  struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);
+  float before, after;
+
+  pbl_fuel_gauge_init(&s_fg, &s_config, &meas, NULL);
+  before = pbl_fuel_gauge_update(&s_fg, &meas, 0.0f, PBL_FUEL_GAUGE_DISCHARGING);
+
+  // Plugged in a minute after the last sample, 1 s before the next one.
+  prv_cell_step(&c, 0.0, 59.0);
+  prv_cell_step(&c, -I_CHARGE, 1.0);
+  meas = prv_meas(&c, -I_CHARGE);
+  after = pbl_fuel_gauge_update(&s_fg, &meas, 60.0f, PBL_FUEL_GAUGE_CHARGING_CC);
+
+  pbl_test_assert(after >= before);
+}
+
 PBL_TEST(fuel_gauge, charge_complete_is_full) {
   Cell c = {.soc = 0.9, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);

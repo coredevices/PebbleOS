@@ -65,9 +65,9 @@ float pbl_fuel_gauge__est_rest_voltage(const struct pbl_fuel_gauge_config *confi
 // Coulomb counting and polarization decay over dt, with the current held at
 // the new sample. Both states are driven by the same current error, hence the
 // noise covariance g * g^T * current_noise^2.
-static void prv_predict(const struct pbl_fuel_gauge_config *config,
-                        struct pbl_fuel_gauge_estimator_state *st,
-                        const struct pbl_fuel_gauge_meas *meas, float dt) {
+void pbl_fuel_gauge__est_predict(const struct pbl_fuel_gauge_config *config,
+                                 struct pbl_fuel_gauge_estimator_state *st,
+                                 const struct pbl_fuel_gauge_meas *meas, float dt) {
   const struct pbl_fuel_gauge_estimator *e = config->estimator;
   const float var_i = e->current_noise * e->current_noise;
   float a, g0, g1;
@@ -115,7 +115,7 @@ void pbl_fuel_gauge__est_update(const struct pbl_fuel_gauge_config *config,
                                 struct pbl_fuel_gauge_estimator_state *st,
                                 const struct pbl_fuel_gauge_meas *meas, float dt) {
   if (dt > 0.0f) {
-    prv_predict(config, st, meas, dt);
+    pbl_fuel_gauge__est_predict(config, st, meas, dt);
   }
   prv_correct(config, st, meas);
 }
