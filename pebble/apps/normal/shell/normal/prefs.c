@@ -298,6 +298,9 @@ static uint8_t s_activity_prefs_health_app_opened = 0;
 #define PREF_KEY_ACTIVITY_WORKOUT_APP_OPENED "activityWorkoutAppOpened"
 static uint8_t s_activity_prefs_workout_app_opened = 0;
 
+#define PREF_KEY_ACTIVITY_WORKOUT_SWIM_TIP_SHOWN "activityWorkoutSwimTipShown"
+static bool s_activity_prefs_workout_swim_tip_shown = false;
+
 #define PREF_KEY_ACTIVITY_SLEEP_ALGORITHM "activitySleepAlgorithm"
 static uint8_t s_activity_sleep_algorithm = ActivitySleepAlgorithm_VanHees;
 
@@ -830,6 +833,11 @@ static bool prv_set_s_activity_prefs_health_app_opened(uint8_t *version) {
 
 static bool prv_set_s_activity_prefs_workout_app_opened(uint8_t *version) {
   s_activity_prefs_workout_app_opened = *version;
+  return true;
+}
+
+static bool prv_set_s_activity_prefs_workout_swim_tip_shown(bool *shown) {
+  s_activity_prefs_workout_swim_tip_shown = *shown;
   return true;
 }
 
@@ -2198,6 +2206,18 @@ void activity_prefs_set_workout_app_opened_version(uint8_t version) {
     s_activity_prefs_workout_app_opened = version;
     prv_pref_set(PREF_KEY_ACTIVITY_WORKOUT_APP_OPENED, &s_activity_prefs_workout_app_opened,
                  sizeof(s_activity_prefs_workout_app_opened));
+  }
+}
+
+bool activity_prefs_is_workout_swim_tip_shown(void) {
+  return s_activity_prefs_workout_swim_tip_shown;
+}
+
+void activity_prefs_set_workout_swim_tip_shown(void) {
+  if (!s_activity_prefs_workout_swim_tip_shown) {
+    s_activity_prefs_workout_swim_tip_shown = true;
+    prv_pref_set(PREF_KEY_ACTIVITY_WORKOUT_SWIM_TIP_SHOWN, &s_activity_prefs_workout_swim_tip_shown,
+                 sizeof(s_activity_prefs_workout_swim_tip_shown));
   }
 }
 
