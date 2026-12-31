@@ -143,6 +143,17 @@ pebble_unit_test(test_dark_mode_service
     pebble/apps/common/applib/dark_mode_service.c
 )
 
+pebble_unit_test(test_moddable_syscalls
+  SOURCES
+    pebble/apps/common/applib/moddable/moddable_syscalls.c
+    pebble/apps/common/services/process_management/app_file.c
+    lib/util/uuid.c
+  DEFINES
+    UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+    CONFIG_MODDABLE_XS=1
+  FUZZ
+)
+
 pebble_unit_test(test_notification_service
   SOURCES
     pebble/apps/common/applib/notification_service.c

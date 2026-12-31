@@ -10,3 +10,6 @@
 //! @param cr Configuration record, or NULL for default settings.
 //! @param record_size Bytes of @p cr that are valid.
 void moddable_create_machine(const ModdableCreationRecord *cr, uint32_t record_size);
+
+//! Releases what the last app left open in the kernel. Call on Main, once the app is gone.
+void moddable_app_cleanup(void);
