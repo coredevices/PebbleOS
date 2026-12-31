@@ -90,6 +90,7 @@ FAKE_VOID_FUNC(phone_ui_handle_caller_id, PebblePhoneCaller *);
 
 static PebblePhoneCaller s_number = {.number = "555123"};
 static PebblePhoneCaller s_named = {.number = "555123", .name = "John Doe"};
+static PebblePhoneCaller s_unknown = {.name = "Unknown", .unknown = true};
 static PebblePhoneCaller s_ancs_caller = {.number = "John Doe"};
 
 static void prv_put(PhoneEventType type, PhoneCallSource source, uint32_t call_identifier,
@@ -145,9 +146,9 @@ PBL_TEST_TEARDOWN(phone_call_handsfree) {
 
 PBL_TEST(phone_call_handsfree, call_answered_on_the_watch) {
   // Without the mobile app, which hands-free does not need
-  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_named);
   pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
-  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_number);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_named);
   pbl_test_assert(phone_ui_handle_incoming_call_fake.arg1_val);
   pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.arg2_val, PhoneCallSource_Handsfree);
   pbl_test_assert_eq(s_destroyed, 1);
@@ -170,7 +171,7 @@ PBL_TEST(phone_call_handsfree, call_answered_on_the_watch) {
 }
 
 PBL_TEST(phone_call_handsfree, call_hung_up_on_the_watch) {
-  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_named);
   phone_call_answer();
   prv_put_handsfree(PhoneEventType_Start, nullptr);
 
@@ -184,7 +185,7 @@ PBL_TEST(phone_call_handsfree, call_hung_up_on_the_watch) {
 }
 
 PBL_TEST(phone_call_handsfree, call_declined_on_the_watch) {
-  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_named);
 
   phone_call_decline();
   pbl_test_assert_eq(bt_handsfree_hangup_fake.call_count, 1);
@@ -195,18 +196,18 @@ PBL_TEST(phone_call_handsfree, call_declined_on_the_watch) {
 }
 
 PBL_TEST(phone_call_handsfree, call_that_stops_ringing) {
-  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_named);
 
   prv_put_handsfree(PhoneEventType_Hide, nullptr);
   pbl_test_assert_eq(phone_ui_handle_call_hide_fake.call_count, 1);
 
   // The next one is shown
-  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_named);
   pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 2);
 }
 
 PBL_TEST(phone_call_handsfree, hands_free_lost_during_a_call) {
-  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_named);
   phone_call_answer();
   prv_put_handsfree(PhoneEventType_Start, nullptr);
 
@@ -216,16 +217,71 @@ PBL_TEST(phone_call_handsfree, hands_free_lost_during_a_call) {
   pbl_test_assert(phone_ui_handle_call_end_fake.arg1_val);
 }
 
-PBL_TEST(phone_call_handsfree, who_calls) {
-  prv_put_handsfree(PhoneEventType_Incoming, nullptr);
-
-  // The number, and then the name
+PBL_TEST(phone_call_handsfree, call_waits_for_the_name) {
+  prv_put_handsfree(PhoneEventType_Incoming, &s_unknown);
   prv_put_handsfree(PhoneEventType_CallerID, &s_number);
-  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 1);
-  pbl_test_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_number);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 0);
+
   prv_put_handsfree(PhoneEventType_CallerID, &s_named);
-  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 2);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_named);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.arg2_val, PhoneCallSource_Handsfree);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 0);
+  pbl_test_assert_eq(s_destroyed, 3);
+  pbl_test_assert(s_timer_cb == nullptr);
+}
+
+PBL_TEST(phone_call_handsfree, call_without_a_name_is_shown_with_the_number) {
+  prv_put_handsfree(PhoneEventType_Incoming, &s_unknown);
+  prv_put_handsfree(PhoneEventType_CallerID, &s_number);
+  prv_fire_timer();
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_number);
+
+  // A name told late is still shown
+  prv_put_handsfree(PhoneEventType_CallerID, &s_named);
   pbl_test_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_named);
+}
+
+PBL_TEST(phone_call_handsfree, caller_nobody_tells_is_unknown) {
+  prv_put_handsfree(PhoneEventType_Incoming, &s_unknown);
+  prv_put(PhoneEventType_Incoming, PhoneCallSource_ANCS, ANCS_CALL_UID, &s_unknown);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 0);
+  prv_fire_timer();
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_unknown);
+
+  // A source that does not know either does not keep the number out
+  prv_put(PhoneEventType_Incoming, PhoneCallSource_ANCS, ANCS_CALL_UID, &s_unknown);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 0);
+  prv_put_handsfree(PhoneEventType_CallerID, &s_number);
+  pbl_test_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_number);
+}
+
+PBL_TEST(phone_call_handsfree, held_unknown_caller_does_not_keep_the_name_out) {
+  prv_put(PhoneEventType_Incoming, PhoneCallSource_ANCS, ANCS_CALL_UID, &s_unknown);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_unknown);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 0);
+  pbl_test_assert(s_timer_cb != nullptr);
+
+  prv_put_handsfree(PhoneEventType_CallerID, &s_named);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_named);
+}
+
+PBL_TEST(phone_call_handsfree, call_that_ends_while_it_waits_for_the_name) {
+  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put_handsfree(PhoneEventType_Hide, nullptr);
+  pbl_test_assert(s_timer_cb == nullptr);
+  pbl_test_assert_eq(s_destroyed, 1);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 0);
+  pbl_test_assert_eq(phone_ui_handle_call_hide_fake.call_count, 0);
+}
+
+PBL_TEST(phone_call_handsfree, call_answered_on_the_phone_while_it_waits_for_the_name) {
+  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put_handsfree(PhoneEventType_Start, nullptr);
+  pbl_test_assert(s_timer_cb == nullptr);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_number);
+  pbl_test_assert_eq(phone_ui_handle_call_start_fake.call_count, 1);
 }
 
 PBL_TEST(phone_call_handsfree, another_source_tells_the_call_first) {
@@ -239,16 +295,15 @@ PBL_TEST(phone_call_handsfree, another_source_tells_the_call_first) {
   prv_put_handsfree(PhoneEventType_Incoming, nullptr);
   pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
   pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.arg2_val, PhoneCallSource_Handsfree);
-  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 1);
-  pbl_test_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_ancs_caller);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_ancs_caller);
   pbl_test_assert_eq(s_destroyed, 1);
   pbl_test_assert(s_timer_cb == nullptr);
 
   // A number does not replace it, a name does
   prv_put_handsfree(PhoneEventType_CallerID, &s_number);
-  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 1);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 0);
   prv_put_handsfree(PhoneEventType_CallerID, &s_named);
-  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 2);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 1);
 
   // The call is answered over hands-free
   phone_call_answer();
@@ -261,8 +316,7 @@ PBL_TEST(phone_call_handsfree, another_source_tells_the_call_later) {
 
   prv_put(PhoneEventType_Incoming, PhoneCallSource_ANCS, ANCS_CALL_UID, &s_ancs_caller);
   pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
-  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 1);
-  pbl_test_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_ancs_caller);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_ancs_caller);
   pbl_test_assert(s_timer_cb == nullptr);
 
   // The rest of what it tells is left out: hands-free tells how the call goes
@@ -291,10 +345,10 @@ PBL_TEST(phone_call_handsfree, call_that_waited_rings_once_the_other_ends) {
   prv_put_handsfree(PhoneEventType_Start, nullptr);
 
   prv_put_handsfree(PhoneEventType_End, nullptr);
-  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_named);
   pbl_test_assert_eq(phone_ui_handle_call_end_fake.call_count, 1);
   pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 2);
-  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_number);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_named);
 
   phone_call_answer();
   pbl_test_assert_eq(bt_handsfree_answer_fake.call_count, 1);
@@ -333,7 +387,7 @@ PBL_TEST(phone_call_handsfree, held_call_that_stops_ringing) {
   pbl_test_assert_eq(phone_ui_handle_call_hide_fake.call_count, 0);
 
   // A call hands-free tells next has nothing of it
-  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_named);
   pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 0);
 }
 
