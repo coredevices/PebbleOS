@@ -900,6 +900,11 @@ class Generator:
         self.instance_sym = first
         args = [first, *self._args(dev, spec.args)]
         entries = self._entries(dev, spec)
+        if dev.node.has("gpio-ranges"):
+            # Each a pin controller and three cells
+            for value in dev.node.u32s("gpio-ranges")[::4]:
+                ctrl = self.tree.phandle(value, f"{dev.node.path}: 'gpio-ranges'")
+                self._need_hog(self._device(ctrl))
         self.instance, self.instance_sym = None, None
         self.out.body.append(f"{spec.define}({', '.join(args)});")
         self.out.body += entries
@@ -1375,7 +1380,20 @@ class Generator:
             raise dev.error(f"{ctrl.node.path} is no pin controller")
         sym = self._pin_state(dev, spec, states[0])
         self.out.includes.add("pbl/devicetree/devices.h")
+        self._need_hog(ctrl)
         return f"&{sym}"
+
+    def _need_hog(self, ctrl):
+        """A pin controller with a state of its own comes up before the devices whose pins it
+        has, not to undo theirs."""
+        if not ctrl.node.has("pinctrl-0"):
+            return
+        for spec in self._bound(ctrl):
+            if spec.define and "pinctrl_controller" in spec.class_info:
+                symbol = self._class_symbols(ctrl, spec)["pinctrl_controller"]
+                self._need(
+                    ctrl.node, spec.class_info["pinctrl_controller"], symbol, False
+                )
 
     def _pin_state(self, consumer, spec, state):
         """The state's symbol. It goes in the pin controller's file, once, if something uses it."""
