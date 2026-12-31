@@ -318,6 +318,9 @@ static_assert(sizeof(ActivityHRMSettings) == 3,
               "records whose fields were appended!");
 #endif
 
+#define PREF_KEY_ACTIVITY_WORKOUT_HRM "activityWorkoutHrm"
+static bool s_activity_workout_hrm_enabled = true;
+
 #define PREF_KEY_ACTIVITY_SPO2_PREFERENCES "spo2Preferences"
 static ActivitySpO2Settings s_activity_spo2_preferences = ACTIVITY_SPO2_DEFAULT_PREFERENCES;
 #if !UNITTEST
@@ -880,6 +883,11 @@ static bool prv_set_s_activity_hrm_preferences(ActivityHRMSettings *new_settings
 #ifdef CONFIG_SERVICE_HRM
   hrm_manager_handle_prefs_changed();
 #endif // CONFIG_SERVICE_HRM
+  return true;
+}
+
+static bool prv_set_s_activity_workout_hrm_enabled(bool *enabled) {
+  s_activity_workout_hrm_enabled = *enabled;
   return true;
 }
 
@@ -2329,6 +2337,18 @@ uint8_t activity_prefs_heart_get_zone3_threshold(void) {
 
 bool activity_prefs_heart_rate_is_enabled(void) {
   return s_activity_hrm_preferences.enabled;
+}
+
+bool activity_prefs_workout_hrm_is_enabled(void) {
+  return s_activity_workout_hrm_enabled;
+}
+
+void activity_prefs_set_workout_hrm_enabled(bool enabled) {
+  if (s_activity_workout_hrm_enabled != enabled) {
+    s_activity_workout_hrm_enabled = enabled;
+    prv_pref_set(PREF_KEY_ACTIVITY_WORKOUT_HRM, &s_activity_workout_hrm_enabled,
+                 sizeof(s_activity_workout_hrm_enabled));
+  }
 }
 
 #ifdef CONFIG_SERVICE_HRM

@@ -168,6 +168,21 @@ static HRMActivityScene prv_scene_for_workout_type(ActivitySessionType type) {
       return HRMActivityScene_Default;
   }
 }
+
+static void prv_hrm_unsubscribe(void) {
+  if (s_workout_data.hrm_session != HRM_INVALID_SESSION_REF) {
+    sys_hrm_manager_unsubscribe(s_workout_data.hrm_session);
+    s_workout_data.hrm_session = HRM_INVALID_SESSION_REF;
+  }
+}
+
+static void prv_hrm_disabled_work(void *unused) {
+  prv_lock();
+  if (!activity_prefs_workout_hrm_is_enabled()) {
+    prv_hrm_unsubscribe();
+  }
+  prv_unlock();
+}
 #endif // CONFIG_SERVICE_HRM
 
 // Median of the last `count` raw BPMs in the ring (insertion order), used to discard motion spikes.
@@ -319,6 +334,14 @@ PBL_T_STATIC void prv_workout_timer_cb(struct pbl_work *work) {
         age_hr_s >= WORKOUT_HR_READING_TS_EXPIRE) {
       prv_reset_hr_data();
     }
+
+#ifdef CONFIG_SERVICE_HRM
+    // The setting can be turned off during the workout
+    if (s_workout_data.hrm_session != HRM_INVALID_SESSION_REF &&
+        !activity_prefs_workout_hrm_is_enabled()) {
+      pbl_sys_work_call(prv_hrm_disabled_work, nullptr);
+    }
+#endif // CONFIG_SERVICE_HRM
   }
   prv_unlock();
 }
@@ -402,8 +425,12 @@ void workout_service_frontend_opened(void) {
   prv_lock();
   {
 #ifdef CONFIG_SERVICE_HRM
-    s_workout_data.hrm_session =
-        sys_hrm_manager_app_subscribe(app_get_app_id(), 1, 0, HRMFeature_BPM);
+    if (activity_prefs_workout_hrm_is_enabled()) {
+      s_workout_data.hrm_session =
+          sys_hrm_manager_app_subscribe(app_get_app_id(), 1, 0, HRMFeature_BPM);
+    } else {
+      prv_hrm_unsubscribe();
+    }
 #endif // CONFIG_SERVICE_HRM
     s_workout_data.frontend_last_opened_ts = time_get_uptime_seconds();
     prv_put_event(WorkoutEvent_FrontendOpened);
@@ -420,7 +447,9 @@ void workout_service_frontend_closed(void) {
 #ifdef CONFIG_SERVICE_HRM
     int32_t hr_time_left;
 
-    if (workout_service_is_workout_ongoing()) {
+    if (!activity_prefs_workout_hrm_is_enabled()) {
+      hr_time_left = 0;
+    } else if (workout_service_is_workout_ongoing()) {
       // The workout app can be closed without stopping the workout. In this scenario keep
       // collecting HR data until so much time has passed that it is assumed the user has forgotten
       // about the workout
@@ -447,10 +476,9 @@ void workout_service_frontend_closed(void) {
       // Still some time left. Set a subscription with an expiration
       s_workout_data.hrm_session =
           sys_hrm_manager_app_subscribe(app_get_app_id(), 1, hr_time_left, HRMFeature_BPM);
-    } else if (s_workout_data.hrm_session != HRM_INVALID_SESSION_REF) {
+    } else {
       // No time left. Kill the subscription
-      sys_hrm_manager_unsubscribe(s_workout_data.hrm_session);
-      s_workout_data.hrm_session = HRM_INVALID_SESSION_REF;
+      prv_hrm_unsubscribe();
     }
 #endif // CONFIG_SERVICE_HRM
 
@@ -508,8 +536,10 @@ bool workout_service_start_workout(ActivitySessionType type) {
 #ifdef CONFIG_SERVICE_HRM
     // Ensure an unbounded 1-second subscription: a previous workout in the same app session may
     // have set a recovery expiration or already expired/unsubscribed.
-    if (s_workout_data.hrm_session == HRM_INVALID_SESSION_REF ||
-        !sys_hrm_manager_set_update_interval(s_workout_data.hrm_session, 1, 0)) {
+    if (!activity_prefs_workout_hrm_is_enabled()) {
+      prv_hrm_unsubscribe();
+    } else if (s_workout_data.hrm_session == HRM_INVALID_SESSION_REF ||
+               !sys_hrm_manager_set_update_interval(s_workout_data.hrm_session, 1, 0)) {
       s_workout_data.hrm_session =
           sys_hrm_manager_app_subscribe(app_get_app_id(), 1, 0, HRMFeature_BPM);
     }
@@ -614,7 +644,7 @@ bool workout_service_stop_workout(void) {
 
 #ifdef CONFIG_SERVICE_HRM
     if (s_workout_data.hrm_session != HRM_INVALID_SESSION_REF) {
-      if (save_session &&
+      if (save_session && activity_prefs_workout_hrm_is_enabled() &&
           activity_prefs_get_hrm_measurement_interval() != HRMonitoringInterval_Disabled) {
         // The workout app holds an unbounded 1-second HR subscription while open. Now that the
         // workout has ended, start the post-workout recovery countdown immediately so HR sampling
@@ -623,8 +653,7 @@ bool workout_service_stop_workout(void) {
         sys_hrm_manager_set_update_interval(s_workout_data.hrm_session, 1,
                                             WORKOUT_ENDED_HR_SUBSCRIPTION_TS_EXPIRE);
       } else {
-        sys_hrm_manager_unsubscribe(s_workout_data.hrm_session);
-        s_workout_data.hrm_session = HRM_INVALID_SESSION_REF;
+        prv_hrm_unsubscribe();
       }
     }
     // Back to the general-purpose HR model now that the workout is over.

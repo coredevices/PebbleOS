@@ -58,6 +58,10 @@ bool PBL_WEAK activity_prefs_heart_rate_is_enabled(void) {
   return true;
 }
 
+bool PBL_WEAK activity_prefs_workout_hrm_is_enabled(void) {
+  return true;
+}
+
 bool PBL_WEAK activity_prefs_spo2_is_enabled(void) {
   return false;
 }

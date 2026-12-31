@@ -83,6 +83,7 @@ enum SettingsHealthItem {
 #ifdef CONFIG_SERVICE_HRM
   SettingsHealthHRMonitoringInterval,
   SettingsHealthHRActivityTracking,
+  SettingsHealthHRWorkouts,
   SettingsHealthSpO2Enabled,
   SettingsHealthSpO2MonitoringInterval,
 #endif
@@ -206,6 +207,12 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
                                                                    : pbl_i18n_noop("Off");
       break;
     }
+    case SettingsHealthHRWorkouts: {
+      title = pbl_i18n_noop("HR During Workouts");
+      subtitle =
+          activity_prefs_workout_hrm_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+      break;
+    }
     case SettingsHealthSpO2Enabled: {
       title = pbl_i18n_noop("SpO2");
       subtitle = activity_prefs_spo2_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
@@ -254,6 +261,9 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
     case SettingsHealthHRActivityTracking:
       activity_prefs_set_hrm_activity_tracking_enabled(
           !activity_prefs_hrm_activity_tracking_is_enabled());
+      break;
+    case SettingsHealthHRWorkouts:
+      activity_prefs_set_workout_hrm_enabled(!activity_prefs_workout_hrm_is_enabled());
       break;
     case SettingsHealthSpO2Enabled:
       activity_prefs_set_spo2_enabled(!activity_prefs_spo2_is_enabled());

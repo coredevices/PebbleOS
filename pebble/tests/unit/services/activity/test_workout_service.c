@@ -81,6 +81,11 @@ HRMonitoringInterval activity_prefs_get_hrm_measurement_interval(void) {
   return s_hrm_measurement_interval;
 }
 
+static bool s_workout_hrm_enabled;
+bool activity_prefs_workout_hrm_is_enabled(void) {
+  return s_workout_hrm_enabled;
+}
+
 AppInstallId app_get_app_id(void) {
   return 0;
 }
@@ -208,6 +213,7 @@ PBL_TEST_SETUP(workout_service) {
   s_hrm_subscribed = false;
   s_hrm_features = HRMFeature_BPM;
   s_hrm_measurement_interval = HRMonitoringInterval_10Min;
+  s_workout_hrm_enabled = true;
   RESET_FAKE(workout_utils_send_abandoned_workout_notification);
 
   const bool assert_all_unlocked = true;
@@ -909,6 +915,51 @@ PBL_TEST(workout_service, stop_invalid_workout_unsubscribes) {
   pbl_test_assert(workout_service_start_workout(ActivitySessionType_Open));
   pbl_test_assert(s_hrm_subscribed);
   pbl_test_assert_eq(s_hrm_expiration, 0);
+}
+
+// ---------------------------------------------------------------------------------------
+// With heart rate in workouts disabled, the sensor must never be turned on
+PBL_TEST(workout_service, workout_hrm_disabled) {
+  s_workout_hrm_enabled = false;
+  prv_inc_time(1 * PBL_SEC_PER_MIN);
+
+  workout_service_frontend_opened();
+  pbl_test_assert(!s_hrm_subscribed);
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(!s_hrm_subscribed);
+  workout_service_frontend_closed();
+  pbl_test_assert(!s_hrm_subscribed);
+  workout_service_frontend_opened();
+  pbl_test_assert(!s_hrm_subscribed);
+
+  prv_inc_time(2 * PBL_SEC_PER_MIN);
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert(!s_hrm_subscribed);
+  workout_service_frontend_closed();
+  pbl_test_assert(!s_hrm_subscribed);
+}
+
+// ---------------------------------------------------------------------------------------
+// Turning the setting off with a workout in progress must turn the sensor off, and turning it on
+// again must resume at the next opening of the app
+PBL_TEST(workout_service, workout_hrm_disabled_during_workout) {
+  prv_inc_time(1 * PBL_SEC_PER_MIN);
+
+  workout_service_frontend_opened();
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
+  workout_service_frontend_closed();
+  pbl_test_assert(s_hrm_subscribed);
+
+  prv_workout_timer_cb(nullptr);
+  pbl_test_assert(s_hrm_subscribed);
+
+  s_workout_hrm_enabled = false;
+  prv_workout_timer_cb(nullptr);
+  pbl_test_assert(!s_hrm_subscribed);
+
+  s_workout_hrm_enabled = true;
+  workout_service_frontend_opened();
+  pbl_test_assert(s_hrm_subscribed);
 }
 
 // ---------------------------------------------------------------------------------------

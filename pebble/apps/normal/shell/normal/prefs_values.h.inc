@@ -59,6 +59,7 @@
   PREFS_MACRO(PREF_KEY_ACTIVITY_SUMMARY_MINUTE, s_activity_summary_minute)
   PREFS_MACRO(PREF_KEY_ALARMS_APP_OPENED, s_alarms_app_opened)
   PREFS_MACRO(PREF_KEY_ACTIVITY_HRM_PREFERENCES, s_activity_hrm_preferences)
+  PREFS_MACRO(PREF_KEY_ACTIVITY_WORKOUT_HRM, s_activity_workout_hrm_enabled)
   PREFS_MACRO(PREF_KEY_ACTIVITY_SPO2_PREFERENCES, s_activity_spo2_preferences)
   PREFS_MACRO(PREF_KEY_ACTIVITY_HEART_RATE_PREFERENCES, s_activity_hr_preferences)
   PREFS_MACRO(PREF_KEY_TIMELINE_SETTINGS_OPENED, s_timeline_settings_opened)
