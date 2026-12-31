@@ -3,9 +3,11 @@
 
 //! Synchronization between threads, and with interrupts.
 
+mod irq_lock;
 mod mutex;
 mod semaphore;
 
+pub use irq_lock::IrqLock;
 pub(crate) use mutex::RawMutex;
 pub use mutex::{Mutex, MutexGuard, ReentrantMutex, ReentrantMutexGuard};
 pub use semaphore::Semaphore;

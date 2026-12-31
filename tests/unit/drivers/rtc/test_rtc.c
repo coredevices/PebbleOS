@@ -5,6 +5,7 @@
 
 #include <pbl/drivers/rtc/driver.h>
 
+#include <fake_mutex.h>
 #include <pbl_test.h>
 
 static int s_init_ret;
@@ -20,11 +21,13 @@ static int prv_init(const struct pbl_device *dev) {
 }
 
 static int prv_get_time(const struct pbl_rtc *rtc, time_t *t) {
+  pbl_mutex_assert_held(&rtc->state->lock, true);
   *t = s_time;
   return s_ret;
 }
 
 static int prv_set_time(const struct pbl_rtc *rtc, time_t t) {
+  pbl_mutex_assert_held(&rtc->state->lock, true);
   s_time = t;
   return s_ret;
 }
@@ -36,6 +39,7 @@ static void prv_get_range(const struct pbl_rtc *rtc, time_t *min, time_t *max) {
 
 static int prv_set_alarm(const struct pbl_rtc *rtc, time_t t, pbl_rtc_alarm_callback_t cb,
                          void *user_data) {
+  pbl_mutex_assert_held(&rtc->state->lock, true);
   s_alarm = t;
   s_cb = cb;
   s_cb_arg = user_data;
@@ -43,6 +47,7 @@ static int prv_set_alarm(const struct pbl_rtc *rtc, time_t t, pbl_rtc_alarm_call
 }
 
 static int prv_cancel_alarm(const struct pbl_rtc *rtc) {
+  pbl_mutex_assert_held(&rtc->state->lock, true);
   s_cancels++;
   return 0;
 }
@@ -61,10 +66,10 @@ static const struct pbl_rtc_ops s_min_ops = {
   .get_range = prv_get_range,
 };
 
-PBL_DEVICE_STATE_DEFINE(s_rtc);
+PBL_RTC_STATE_DEFINE(s_rtc);
 static const struct pbl_rtc s_rtc = PBL_RTC_INIT(s_rtc, "rtc", prv_init, nullptr, &s_full_ops);
 
-PBL_DEVICE_STATE_DEFINE(s_min);
+PBL_RTC_STATE_DEFINE(s_min);
 static const struct pbl_rtc s_min = PBL_RTC_INIT(s_min, "min", nullptr, nullptr, &s_min_ops);
 
 static void prv_cb(const struct pbl_rtc *rtc, void *user_data) {
@@ -80,6 +85,10 @@ PBL_TEST_SETUP(rtc) {
   s_cb = nullptr;
   s_cb_arg = nullptr;
   s_cancels = 0;
+}
+
+PBL_TEST_TEARDOWN(rtc) {
+  fake_mutex_reset(true);
 }
 
 PBL_TEST(rtc, init) {

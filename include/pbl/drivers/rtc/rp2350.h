@@ -54,7 +54,7 @@ void pbl_rtc_rp2350_isr(const struct pbl_rtc_rp2350 *rtc);
  * @param _irq Timer alarm interrupt.
  */
 #define PBL_RTC_RP2350_DEFINE(sym, _name, _base, _clk, _irq)                            \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                         \
+  PBL_RTC_STATE_DEFINE(sym);                                                            \
   static struct pbl_rtc_rp2350_state sym##_rtc_state;                                   \
   PBL_DEVICE_INSTANCE(sym, struct pbl_rtc_rp2350, struct pbl_rtc, rtc) = {              \
     .rtc = PBL_RTC_INIT(sym, _name, pbl_rtc_rp2350_init, nullptr, &pbl_rtc_rp2350_ops), \

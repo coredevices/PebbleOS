@@ -1,0 +1,15 @@
+description: Reading the RTC, setting it, seeing it count on, and putting the time back
+expect:
+  - 'rtc: now \d+'
+  - 'rtc: set to 1767225600'
+  - 'rtc: 2 s later it counted on: yes'
+  - 'rtc: restored'
+  - 'Sample done'
+roles:
+  - rtc
+integration:
+  - qemu_pebble/m33
+  - obelix@pvt
+  - sf32lb57_dpi_hdk
+  - stm32h747i_disco/m7
+  - rpi_pico2_w

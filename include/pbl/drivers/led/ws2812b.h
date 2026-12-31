@@ -54,7 +54,7 @@ int pbl_led_ws2812b_init(const struct pbl_device *dev);
  * @param _max_hz SPI clock, 2.105 MHz to 2.85 MHz.
  */
 #define PBL_LED_WS2812B_DEFINE(sym, _bus, _cs, _max_hz)                                            \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
+  PBL_LED_STATE_DEFINE(sym);                                                                       \
   static struct pbl_led_ws2812b_state sym##_ws2812b_state;                                         \
   PBL_DEVICE_INSTANCE(sym, struct pbl_led_ws2812b, struct pbl_led, led) = {                        \
     .led = PBL_LED_INIT(sym, "ws2812b", pbl_led_ws2812b_init, &(_bus)->dev, &pbl_led_ws2812b_ops), \

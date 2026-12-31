@@ -67,7 +67,7 @@ static const struct pbl_rtc_ops s_ops = {
   .get_range = prv_get_range,
 };
 
-PBL_DEVICE_STATE_DEFINE(pbl_rtc_retained);
+PBL_RTC_STATE_DEFINE(pbl_rtc_retained);
 const struct pbl_rtc pbl_rtc_retained =
     PBL_RTC_INIT(pbl_rtc_retained, "rtc", nullptr, nullptr, &s_ops);
 PBL_DEVICE_REGISTER(pbl_rtc_retained, &pbl_rtc_retained.dev);

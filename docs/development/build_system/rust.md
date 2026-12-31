@@ -97,7 +97,7 @@ is printed and returned as a negative error number.
 | Module | Contents |
 | --- | --- |
 | `thread` | `Thread`, `Priority`, `current()`, `sleep()`, `yield_now()` |
-| `sync` | `Mutex`, `ReentrantMutex`, `Semaphore` |
+| `sync` | `Mutex`, `ReentrantMutex`, `IrqLock`, `Semaphore` |
 | `msgq`, `poll` | `MsgQueue`, `PollGroup` |
 | `timer` | `Timer` |
 | `work` | `WorkQueue`, `Work`, `DelayedWork` |
@@ -118,7 +118,9 @@ WORKER.join(Duration::from_secs(1))?;
 ```
 
 The data of a `Mutex` is only reached through the guard `lock()` returns,
-which unlocks it when dropped. A `Timer`, `Work` or `DelayedWork` holds data
+which unlocks it when dropped. Interrupts cannot wait for one: what they
+share with threads goes in an `IrqLock`, whose `with()` runs a closure on the
+data with interrupts locked. A `Timer`, `Work` or `DelayedWork` holds data
 of its own, which its function gets through it, where C embeds the object in
 a structure of its own. Calls that block take a `Duration`, or a `Timeout`
 for `NO_WAIT` and `FOREVER`.
@@ -131,6 +133,35 @@ system stops as a failed assertion does, through
 
 `print!` and `println!` write to the console with `pbl_print()`, so they
 work from any context and do not need `CONFIG_CONSOLE_STDOUT`.
+
+## Drivers
+
+| Module | Contents |
+| --- | --- |
+| `drivers::als` | `Als`, an ambient light sensor |
+| `drivers::backlight` | `Backlight` |
+| `drivers::charger` | `Charger`, and the `Listener` of its external power |
+| `drivers::flash` | `Flash` |
+| `drivers::haptics` | `Haptics` |
+| `drivers::led` | `Led` |
+| `drivers::rng` | `Rng`, a random number generator |
+| `drivers::rtc` | `Rtc`, a real-time clock, and its `Alarm` |
+| `drivers::sensor` | `Sensor`, the latest values of its channels |
+
+A device is a handle, which a function such as `board()` gives for a role of
+the board, and threads copy and share it freely, as its class does the locking.
+It needs its class enabled, here `CONFIG_ALS`, and a device in the role, or the
+application does not link. A reference taken on a device is a guard, which gives
+it back when dropped:
+
+```rust
+let als = Als::board();
+let _primed = als.prime()?;
+let level = als.read()?;
+```
+
+{ref}`device-model-locking-rust` covers how the locking of a class shows in
+its Rust API. The samples are in `samples/rust/drivers`.
 
 ## How it is built
 

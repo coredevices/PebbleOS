@@ -22,6 +22,7 @@
 pub use pebbleos_macros::main;
 pub use pebbleos_sys as sys;
 
+pub mod drivers;
 pub mod errno;
 pub mod heap;
 pub mod kconfig;

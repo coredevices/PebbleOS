@@ -441,6 +441,9 @@ struct pbl_sensor_listener {
 /** @brief The board's accelerometer, which may also measure angular rate. */
 extern const struct pbl_sensor *const ACCEL;
 
+/** @brief The board's gyroscope, which may be the same sensor as its accelerometer. */
+extern const struct pbl_sensor *const GYRO;
+
 /** @brief The board's magnetometer. */
 extern const struct pbl_sensor *const MAG;
 

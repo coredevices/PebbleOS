@@ -5,6 +5,7 @@
 
 #include <pbl/drivers/led/driver.h>
 
+#include <fake_mutex.h>
 #include <pbl_test.h>
 
 static int s_sets;
@@ -14,6 +15,7 @@ static uint32_t s_color;
 static int s_ret;
 
 static int prv_set(const struct pbl_led *led, uint8_t brightness, uint32_t rgb_color) {
+  pbl_mutex_assert_held(&led->state->lock, true);
   s_sets++;
   s_brightness = brightness;
   s_color = rgb_color;
@@ -21,6 +23,7 @@ static int prv_set(const struct pbl_led *led, uint8_t brightness, uint32_t rgb_c
 }
 
 static int prv_refresh(const struct pbl_led *led, uint8_t brightness, uint32_t rgb_color) {
+  pbl_mutex_assert_held(&led->state->lock, true);
   s_refreshes++;
   s_brightness = brightness;
   s_color = rgb_color;
@@ -36,10 +39,10 @@ static const struct pbl_led_ops s_set_only_ops = {
   .set = prv_set,
 };
 
-PBL_DEVICE_STATE_DEFINE(s_led);
+PBL_LED_STATE_DEFINE(s_led);
 static const struct pbl_led s_led = PBL_LED_INIT(s_led, "led", nullptr, nullptr, &s_ops);
 
-PBL_DEVICE_STATE_DEFINE(s_simple);
+PBL_LED_STATE_DEFINE(s_simple);
 static const struct pbl_led s_simple =
     PBL_LED_INIT(s_simple, "simple", nullptr, nullptr, &s_set_only_ops);
 
@@ -51,6 +54,10 @@ PBL_TEST_SETUP(led) {
   s_brightness = 0;
   s_color = 0;
   s_ret = 0;
+}
+
+PBL_TEST_TEARDOWN(led) {
+  fake_mutex_reset(true);
 }
 
 PBL_TEST(led, set) {

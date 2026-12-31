@@ -1,0 +1,13 @@
+description: Every sensor the board describes, each of the types it measures read once
+expect:
+  - '\w+: (accelerometer|gyroscope|magnetometer|thermometer|barometer): '
+  - '\d+ sensors'
+  - 'Sample done'
+integration:
+  - qemu_pebble/m33
+  - asterix
+  - obelix@pvt
+  - snowy@bb2
+  - stm32h747i_disco/m7
+  - nrf52840dk
+  - nrf52dk

@@ -15,7 +15,8 @@
  * An RTC is a struct pbl_rtc device that counts UTC time in seconds on its own, through resets
  * and, with a backup supply, power loss. The kernel keeps the running wall clock
  * (pbl_realtime()); the clock service sets it from the board's RTC at boot and writes it back
- * when the time changes and periodically.
+ * when the time changes and periodically. Every call into the driver but pbl_rtc_get_range() runs
+ * with the device lock held, a recursive mutex, so none is for interrupts.
  *
  * @code{.c}
  * time_t t;
@@ -37,7 +38,7 @@
 struct pbl_rtc;
 
 /**
- * @brief Alarm callback, from interrupt context.
+ * @brief Alarm callback, from interrupt context, where the RTC calls cannot be made.
  *
  * @param rtc RTC.
  * @param user_data Data given to pbl_rtc_set_alarm().

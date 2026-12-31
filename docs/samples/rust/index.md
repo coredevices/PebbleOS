@@ -9,4 +9,5 @@ crate.
 
 hello_world.md
 kernel/index.md
+drivers/index.md
 ```

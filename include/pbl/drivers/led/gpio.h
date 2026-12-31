@@ -36,7 +36,7 @@ int pbl_led_gpio_init(const struct pbl_device *dev);
  * @param _gpio GPIO, from PBL_GPIO().
  */
 #define PBL_LED_GPIO_DEFINE(sym, _name, _gpio)                                      \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                     \
+  PBL_LED_STATE_DEFINE(sym);                                                        \
   PBL_DEVICE_INSTANCE(sym, struct pbl_led_gpio, struct pbl_led, led) = {            \
     .led = PBL_LED_INIT(sym, _name, pbl_led_gpio_init, nullptr, &pbl_led_gpio_ops), \
     .gpio = _gpio,                                                                  \
