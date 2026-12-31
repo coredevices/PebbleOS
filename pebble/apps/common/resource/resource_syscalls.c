@@ -7,6 +7,7 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/resource/resource.h>
+#include <pebble/resource/resource_storage.h>
 
 //! @file resource_syscalls.c
 //! The landing place for untrusted code to use resources.
@@ -66,6 +67,14 @@ PBL_SYSCALL(bool, sys_resource_is_valid, (VAL, ResAppNum, app_num), (VAL, uint32
   }
 
   return resource_is_valid(app_num, resource_id);
+}
+
+PBL_SYSCALL(uint32_t, sys_resource_get_num_entries, (VAL, ResAppNum, app_num)) {
+  if (from_user && !resource_task_may_access(pebble_task_get_current(), app_num)) {
+    pbl_syscall_fail();
+  }
+
+  return resource_storage_get_num_entries(app_num, 1);
 }
 
 PBL_SYSCALL(uint32_t, sys_resource_get_and_cache, (VAL, ResAppNum, app_num),

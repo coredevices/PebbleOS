@@ -19,6 +19,7 @@
 
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/applib/moddable/moddable_private.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/task_init.h>
 #include <pebble/graphics/fonts/fonts.h>
@@ -497,6 +498,10 @@ static void prv_app_cleanup(void) {
 #endif
 #ifdef CONFIG_SERVICE_MIC_CAPTURE
   mic_capture_service_stop_for_task(PebbleTask_App);
+#endif
+
+#ifdef CONFIG_MODDABLE_XS
+  moddable_app_cleanup();
 #endif
 
   app_manager_set_minimum_run_level(ProcessAppRunLevelNormal);
