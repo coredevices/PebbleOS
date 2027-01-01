@@ -130,6 +130,18 @@ unsigned int vibe_score_get_repeat_delay_ms(VibeScore *score);
 void vibe_score_do_vibe(VibeScore *score);
 
 /**
+ * @brief Play a vibe score once, at a fraction of its own strength.
+ *
+ * Same pattern and timing as vibe_score_do_vibe(), with every note's strength scaled down, so
+ * that a score can be played progressively louder without changing how it sounds.
+ *
+ * @param score Valid score.
+ * @param percent Percentage of each note's strength to play at, 0 to 100. Values above 100 are
+ *                clamped.
+ */
+void vibe_score_do_vibe_scaled(VibeScore *score, uint8_t percent);
+
+/**
  * @brief Free a vibe score.
  *
  * @param score Score from vibe_score_create_with_resource() or

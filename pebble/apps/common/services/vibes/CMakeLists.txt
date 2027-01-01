@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 set(sources
+  gentle_wake_ramp.c
   vibe_client.c
   vibe_intensity.c
   vibe_score.c

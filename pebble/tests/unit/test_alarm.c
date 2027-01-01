@@ -1524,6 +1524,70 @@ PBL_TEST(alarm, missed_just_once_alarm_fires_and_is_disabled) {
   pbl_test_assert(!alarm_get_enabled(id));
 }
 
+///////////////////////////////////////////////////////////////////////////////////////////////////
+//! Gentle wake
+
+PBL_TEST(alarm, gentle_wake_off_by_default) {
+  AlarmId id = alarm_create(&(AlarmInfo){
+    .hour = 3,
+    .minute = 14,
+    .kind = ALARM_KIND_EVERYDAY,
+    .vibrate_enabled = true,
+  });
+
+  AlarmInfo info;
+  pbl_test_assert(alarm_get_info(id, &info));
+  pbl_test_assert_eq(info.gentle_wake, false);
+  // Vibrating, so the alarm is one the preference would apply to.
+  pbl_test_assert_eq(info.vibrate_enabled, true);
+}
+
+PBL_TEST(alarm, gentle_wake_persists) {
+  AlarmId id = alarm_create(&(AlarmInfo){
+    .hour = 3,
+    .minute = 14,
+    .kind = ALARM_KIND_EVERYDAY,
+    .vibrate_enabled = true,
+    .gentle_wake = true,
+  });
+
+  AlarmInfo info;
+  pbl_test_assert(alarm_get_info(id, &info));
+  pbl_test_assert_eq(info.gentle_wake, true);
+
+  alarm_set_gentle_wake(id, false);
+  pbl_test_assert(alarm_get_info(id, &info));
+  pbl_test_assert_eq(info.gentle_wake, false);
+
+  alarm_set_gentle_wake(id, true);
+  pbl_test_assert(alarm_get_info(id, &info));
+  pbl_test_assert_eq(info.gentle_wake, true);
+}
+
+// Setting the preference rewrites the alarm's timeline pins, as every other alarm preference
+// setter does; what matters is that the alarm keeps its next time and stays enabled.
+PBL_TEST(alarm, gentle_wake_keeps_the_next_alarm_time) {
+  AlarmId id = alarm_create(&(AlarmInfo){
+    .hour = 3,
+    .minute = 14,
+    .kind = ALARM_KIND_EVERYDAY,
+    .vibrate_enabled = true,
+  });
+
+  s_current_hour = 1;
+  s_current_minute = 0;
+  pbl_cron_wakeup();
+  time_t next_alarm;
+  pbl_test_assert(alarm_get_next_enabled_alarm(&next_alarm));
+
+  alarm_set_gentle_wake(id, true);
+
+  time_t next_alarm_after;
+  pbl_test_assert(alarm_get_next_enabled_alarm(&next_alarm_after));
+  pbl_test_assert_eq(next_alarm, next_alarm_after);
+  pbl_test_assert_eq(alarm_get_enabled(id), true);
+}
+
 // TODO:
 // - Test disable while snoozing
 // - Test delete while snoozing
