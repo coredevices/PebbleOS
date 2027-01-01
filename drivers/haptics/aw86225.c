@@ -536,6 +536,7 @@ static int prv_measure_f0(const struct pbl_haptics_aw86225 *dev, int *f0) {
   if (ret != 0) {
     PBL_LOG_ERR("F0 detection did not reach standby (%d)", ret);
     (void)prv_write_register(dev, AW862XX_REG_PLAYCFG4, AW862XX_PLAYCFG4_STOP);
+    return ret;
   }
 
   ret = prv_read_f0_period(dev, AW862XX_REG_CONTRD14, &period);
