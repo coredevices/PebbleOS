@@ -431,6 +431,38 @@ PBL_TEST(light, button_held_during_touch_keeps_light_on) {
   check_on_timed_and_consume();
 }
 
+PBL_TEST(light, touch_extend_restarts_lit_timeout) {
+  // A touch that Quiet Time keeps from lighting the backlight still counts towards its timeout.
+  light_enable_interaction();
+  check_on_timed_and_consume_partial();
+
+  light_touch_extend();
+  check_on_timed_and_consume();
+}
+
+PBL_TEST(light, touch_extend_does_not_light) {
+  light_touch_extend();
+  check_off();
+}
+
+PBL_TEST(light, touch_extend_leaves_a_held_button) {
+  light_button_pressed();
+  light_touch_extend();
+  check_on();
+
+  light_button_released();
+  check_on_timed_and_consume();
+}
+
+PBL_TEST(light, touch_extend_marks_the_lit_period_as_touch) {
+  // Like a touch that lights it, so a stream of false contacts can't arm the touch session.
+  light_enable_interaction();
+  pbl_test_assert(!light_is_lit_by_touch());
+
+  light_touch_extend();
+  pbl_test_assert(light_is_lit_by_touch());
+}
+
 PBL_TEST(light, touch_down_is_coalesced) {
   // Repeated touch-downs take one reference; one touch-up fully releases it.
   light_touch_down();
