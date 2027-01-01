@@ -241,6 +241,23 @@ VibeIntensity alerts_preferences_get_vibe_intensity(void);
 void alerts_preferences_set_vibe_intensity(VibeIntensity intensity);
 
 /**
+ * @brief Get the haptics calibration the wearer made, which replaces the factory one.
+ *
+ * @param[out] cali Calibration, of at least PBL_HAPTICS_CALIBRATION_SIZE_MAX bytes.
+ * @return Size of the calibration in bytes, 0 if there is none.
+ */
+size_t alerts_preferences_get_haptics_cali(uint8_t *cali);
+
+/**
+ * @brief Set the haptics calibration the wearer made.
+ *
+ * @param cali Calibration.
+ * @param len Size of the calibration in bytes, up to PBL_HAPTICS_CALIBRATION_SIZE_MAX.
+ * @return 0, or a negative errno if it could not be saved.
+ */
+int alerts_preferences_set_haptics_cali(const uint8_t *cali, size_t len);
+
+/**
  * @brief Get the vibration pattern used for a vibe client.
  *
  * @param client Vibe client.

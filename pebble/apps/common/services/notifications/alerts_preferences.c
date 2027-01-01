@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include <pbl/cron/cron.h>
+#include <pbl/drivers/haptics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/mutex.h>
@@ -67,6 +68,9 @@ static bool s_vibe_on_notification = true;
 
 #define PREF_KEY_VIBE_INTENSITY "vibeIntensity"
 static VibeIntensity s_vibe_intensity = DEFAULT_VIBE_INTENSITY;
+
+// Specific to the motor of this watch: must not be synced to the phone
+#define PREF_KEY_HAPTICS_CALI "hapticsCali"
 
 #define PREF_KEY_VIBE_SCORE_NOTIFICATIONS ("vibeScoreNotifications")
 static VibeScoreId s_vibe_score_notifications = DEFAULT_VIBE_SCORE_NOTIFS;
@@ -568,16 +572,18 @@ void alerts_preferences_init(void) {
 
 // Convenience macro for setting a string key to a non-pointer value.
 #define SET_PREF(key, value) prv_set_pref(key, strlen(key), &value, sizeof(value))
-static void prv_set_pref(const void *key, size_t key_len, const void *value, size_t value_len) {
+static int prv_set_pref(const void *key, size_t key_len, const void *value, size_t value_len) {
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   struct pbl_settings_file file = {};
-  if (pbl_settings_open(&file, FILE_NAME, FILE_LEN) != 0) {
+  int ret = pbl_settings_open(&file, FILE_NAME, FILE_LEN);
+  if (ret != 0) {
     goto cleanup;
   }
-  pbl_settings_set(&file, key, key_len, value, value_len);
+  ret = pbl_settings_set(&file, key, key_len, value, value_len);
   pbl_settings_close(&file);
 cleanup:
   pbl_mutex_unlock(&s_mutex);
+  return ret;
 }
 
 AlertMask alerts_preferences_get_alert_mask(void) {
@@ -713,6 +719,28 @@ VibeIntensity alerts_preferences_get_vibe_intensity(void) {
 void alerts_preferences_set_vibe_intensity(VibeIntensity intensity) {
   s_vibe_intensity = intensity;
   SET_PREF(PREF_KEY_VIBE_INTENSITY, s_vibe_intensity);
+}
+
+size_t alerts_preferences_get_haptics_cali(uint8_t *cali) {
+  const size_t key_len = strlen(PREF_KEY_HAPTICS_CALI);
+  struct pbl_settings_file file = {};
+  size_t len = 0;
+
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  if (pbl_settings_open(&file, FILE_NAME, FILE_LEN) == 0) {
+    len = pbl_settings_get_len(&file, PREF_KEY_HAPTICS_CALI, key_len);
+    if (len > PBL_HAPTICS_CALIBRATION_SIZE_MAX ||
+        pbl_settings_get(&file, PREF_KEY_HAPTICS_CALI, key_len, cali, len) != 0) {
+      len = 0;
+    }
+    pbl_settings_close(&file);
+  }
+  pbl_mutex_unlock(&s_mutex);
+  return len;
+}
+
+int alerts_preferences_set_haptics_cali(const uint8_t *cali, size_t len) {
+  return prv_set_pref(PREF_KEY_HAPTICS_CALI, strlen(PREF_KEY_HAPTICS_CALI), cali, len);
 }
 
 VibeScoreId alerts_preferences_get_vibe_score_for_client(VibeClient client) {

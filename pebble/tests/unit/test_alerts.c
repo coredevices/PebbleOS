@@ -1,11 +1,18 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
+#include <pbl/drivers/haptics.h>
+#include <pbl/fs/fs.h>
 #include <pbl/kernel/time.h>
 
+#include <fake_pfs.h>
+#include <fake_spi_flash.h>
 #include <pbl_test.h>
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/notifications/alerts_preferences.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/alerts_private.h>
 
 // Stubs
@@ -24,6 +31,18 @@ void do_not_disturb_handle_pref_synced(void) {
 
 void vibe_intensity_init(void) {
   return;
+}
+
+const struct pbl_haptics *const HAPTICS = nullptr;
+
+static uint8_t s_applied_cali[PBL_HAPTICS_CALIBRATION_SIZE_MAX];
+static size_t s_applied_cali_len;
+
+int pbl_haptics_set_calibration(const struct pbl_haptics *haptics, const uint8_t *data,
+                                size_t len) {
+  memcpy(s_applied_cali, data, len);
+  s_applied_cali_len = len;
+  return 0;
 }
 
 static bool s_low_power_active = false;
@@ -53,6 +72,24 @@ PBL_TEST_TEARDOWN(alerts) {
 
 // Tests
 /////////////////////////////////
+
+PBL_TEST(alerts, init_applies_the_wearers_haptics_calibration) {
+  const uint8_t cali = 0x11;
+
+  fake_spi_flash_init(0, 0x1000000);
+  fake_pfs_mount();
+  pbl_fs_format("/");
+
+  // Without one the factory calibration, applied before, stays
+  s_applied_cali_len = 0;
+  alerts_init();
+  pbl_test_assert_eq(s_applied_cali_len, 0);
+
+  alerts_preferences_set_haptics_cali(&cali, sizeof(cali));
+  alerts_init();
+  pbl_test_assert_eq(s_applied_cali_len, sizeof(cali));
+  pbl_test_assert_eq(s_applied_cali[0], cali);
+}
 
 PBL_TEST(alerts, enabled) {
   alerts_set_mask(AlertMaskAllOn);
