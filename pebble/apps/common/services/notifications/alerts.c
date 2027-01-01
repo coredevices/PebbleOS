@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/analytics/analytics.h>
+#include <pbl/drivers/haptics.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 
@@ -125,4 +126,12 @@ void alerts_init() {
   alerts_preferences_init();
   do_not_disturb_init();
   vibe_intensity_init();
+
+#ifdef CONFIG_HAPTICS
+  uint8_t cali[PBL_HAPTICS_CALIBRATION_SIZE_MAX];
+  const size_t cali_len = alerts_preferences_get_haptics_cali(cali);
+  if (cali_len != 0U) {
+    (void)pbl_haptics_set_calibration(HAPTICS, cali, cali_len);
+  }
+#endif
 }

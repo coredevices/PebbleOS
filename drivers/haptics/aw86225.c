@@ -110,6 +110,7 @@ PBL_LOG_MODULE_DEFINE(driver_haptics_aw86225, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 #define AW862XX_VBAT_DET_TIME          (3) /* ms */
 #define AW862XX_STOP_STANDBY_RETRIES   (40)
 #define AW862XX_STOP_STANDBY_POLL_MS   (2)
+#define AW862XX_F0_DET_READINGS        (15)
 #define AW862XX_F0_DET_STANDBY_RETRIES (200)
 #define AW862XX_F0_DET_STANDBY_POLL_MS (10)
 
@@ -536,6 +537,7 @@ static int prv_measure_f0(const struct pbl_haptics_aw86225 *dev, int *f0) {
   if (ret != 0) {
     PBL_LOG_ERR("F0 detection did not reach standby (%d)", ret);
     (void)prv_write_register(dev, AW862XX_REG_PLAYCFG4, AW862XX_PLAYCFG4_STOP);
+    return ret;
   }
 
   ret = prv_read_f0_period(dev, AW862XX_REG_CONTRD14, &period);
@@ -571,6 +573,33 @@ static int prv_detect_f0(const struct pbl_haptics_aw86225 *dev, int *f0) {
   }
 
   return ret_restore;
+}
+
+//! Single readings are several Hz apart, take the median.
+static int prv_detect_median_f0(const struct pbl_haptics_aw86225 *dev, int *f0) {
+  int sorted[AW862XX_F0_DET_READINGS];
+
+  for (size_t n = 0; n < PBL_ARRAY_SIZE(sorted); n++) {
+    size_t i = n;
+    int reading = 0;
+    int ret;
+
+    ret = prv_detect_f0(dev, &reading);
+    if (ret != 0) {
+      return ret;
+    }
+
+    for (; i > 0U && sorted[i - 1U] > reading; i--) {
+      sorted[i] = sorted[i - 1U];
+    }
+    sorted[i] = reading;
+  }
+
+  *f0 = sorted[PBL_ARRAY_SIZE(sorted) / 2U];
+  PBL_LOG_DBG("F0 readings %d to %d Hz, median %d Hz", sorted[0],
+              sorted[PBL_ARRAY_SIZE(sorted) - 1U], *f0);
+
+  return 0;
 }
 
 //! TRIM_LRA is a 6-bit two's complement step count shifting the clock by
@@ -787,7 +816,7 @@ static int prv_calibrate(const struct pbl_haptics *haptics, uint8_t *data, size_
     return ret;
   }
 
-  ret = prv_detect_f0(dev, &f0);
+  ret = prv_detect_median_f0(dev, &f0);
   if (ret != 0) {
     PBL_LOG_ERR("F0 detection failed (%d)", ret);
     return ret;
@@ -807,6 +836,13 @@ static int prv_calibrate(const struct pbl_haptics *haptics, uint8_t *data, size_
     step = (step % 10 >= 5) ? (step / 10 + 1) : (step / 10);
   } else {
     step = (step % 10 <= -5) ? (step / 10 - 1) : (step / 10);
+  }
+
+  // The edges of the tolerance may need more than the field holds
+  step = PBL_CLAMP(step, -32, 31);
+  if (step == -31) {
+    // prv_set_calibration() takes a stored -31 for an overflow
+    step = -30;
   }
 
   dev->state->trim_lra = PBL_FIELD_GET(AW862XX_TRIMCFG3_TRIM_LRA_MASK, (uint8_t)step);
@@ -836,6 +872,16 @@ static int prv_set_calibration(const struct pbl_haptics *haptics, const uint8_t 
   }
 
   trim = PBL_FIELD_GET(AW862XX_TRIMCFG3_TRIM_LRA_MASK, data[0]);
+
+  // Calibrating a 240 +/- 20 Hz LRA that read 259, 260 or 220 Hz overflowed the field, which saved
+  // a step of the opposite sign: use the closest one it holds, +31 or -32
+  if (dev->haptics.props.f0_hz == 240U && dev->f0_tolerance_hz == 20U) {
+    if (trim == 0x21U || trim == 0x23U) {
+      trim = 0x1FU;
+    } else if (trim == 0x1DU) {
+      trim = 0x20U;
+    }
+  }
 
   if (!prv_trim_in_range(dev, trim)) {
     PBL_LOG_WRN("Ignoring calibration trim 0x%02x, out of the F0 tolerance", trim);

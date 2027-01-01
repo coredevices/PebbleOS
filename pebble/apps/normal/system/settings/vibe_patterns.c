@@ -9,13 +9,16 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <pbl/drivers/haptics.h>
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/string.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/apps/system/settings/option_menu.h>
+#include <pebble/services/mfg_info.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/speaker/speaker_service.h>
@@ -37,6 +40,7 @@ typedef enum VibeSettingsRow {
   VibeSettingsRow_Hourly,
   VibeSettingsRow_OnDisconnect,
   VibeSettingsRow_System,
+  VibeSettingsRow_Recalibrate, // last: left out if the motor cannot be calibrated
 #endif
   VibeSettingsRow_Count,
 } VibeSettingsRow;
@@ -44,6 +48,10 @@ typedef enum VibeSettingsRow {
 typedef struct SettingsVibePatternsData {
   SettingsCallbacks callbacks;
   unsigned int toggled_vibes_mask;
+#ifdef CONFIG_HAPTICS
+  AppTimer *calibrate_timer;
+  const char *calibrate_status;
+#endif
 #ifdef CONFIG_SPEAKER
   char volume_subtitle[8]; // "100%" + NUL
 #endif
@@ -51,6 +59,11 @@ typedef struct SettingsVibePatternsData {
 
 static void prv_deinit_cb(SettingsCallbacks *context) {
   SettingsVibePatternsData *data = (SettingsVibePatternsData *)context;
+#ifdef CONFIG_HAPTICS
+  if (data->calibrate_timer) {
+    app_timer_cancel(data->calibrate_timer);
+  }
+#endif
   pbl_i18n_free_all(data);
   app_free(data);
 }
@@ -71,6 +84,9 @@ static const char *prv_row_title(uint16_t row) {
     case VibeSettingsRow_System:
       /// Refers to the class of all non-score vibes, e.g. 3rd party app vibes
       return pbl_i18n_noop("System");
+    case VibeSettingsRow_Recalibrate:
+      /// Measures the vibration motor again to make vibrations as strong as it can
+      return pbl_i18n_noop("Recalibrate");
     default:
       pbl_panic();
   }
@@ -132,6 +148,10 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       subtitle = vibe_intensity_get_string_for_intensity(current_system_default_vibe_intensity);
       break;
     }
+    case VibeSettingsRow_Recalibrate: {
+      subtitle = data->calibrate_status ?: pbl_i18n_noop("Tune the motor");
+      break;
+    }
 #endif
     default: {
       pbl_panic();
@@ -190,6 +210,9 @@ static void prv_selection_changed_cb(SettingsCallbacks *context, uint16_t new_ro
       // Vibe a short pulse so the user can feel the current system default vibe intensity
       vibes_short_pulse();
       // Just return because the remainder of this function only applies to vibe scores
+      return;
+    }
+    case VibeSettingsRow_Recalibrate: {
       return;
     }
     default:
@@ -327,6 +350,50 @@ static void prv_intensity_menu_push(const char *title) {
                             &callbacks, VibeIntensityNum, true /* icons_enabled */,
                             s_intensity_names, nullptr);
 }
+
+// Recalibration
+/////////////////////////////
+
+// Time to take the finger off the watch, which would shift the resonance
+#define CALIBRATE_DELAY_MS 3000
+
+static void prv_calibrate_cb(void *context) {
+  SettingsVibePatternsData *data = context;
+  uint8_t cali[PBL_HAPTICS_CALIBRATION_SIZE_MAX];
+  size_t cali_len;
+
+  data->calibrate_timer = nullptr;
+  vibes_cancel();
+  int ret = pbl_haptics_calibrate(HAPTICS, cali, &cali_len);
+  if (ret == 0) {
+    ret = alerts_preferences_set_haptics_cali(cali, cali_len);
+  }
+  if (ret == 0) {
+    data->calibrate_status = pbl_i18n_noop("Done");
+    vibes_long_pulse();
+  } else {
+    PBL_LOG_ERR("Could not calibrate the motor (%d)", ret);
+    data->calibrate_status = pbl_i18n_noop("Failed, try again");
+    // Back to the calibration in use, which the driver may have dropped
+    cali_len = alerts_preferences_get_haptics_cali(cali);
+    if (cali_len == 0U) {
+      cali_len = mfg_info_get_haptics_cali(cali);
+    }
+    if (cali_len != 0U) {
+      (void)pbl_haptics_set_calibration(HAPTICS, cali, cali_len);
+    }
+  }
+  settings_menu_mark_dirty(SettingsMenuItemVibrations);
+}
+
+static void prv_calibrate_start(SettingsVibePatternsData *data) {
+  if (data->calibrate_timer) {
+    return;
+  }
+  data->calibrate_status = pbl_i18n_noop("Hands off, hold still");
+  data->calibrate_timer = app_timer_register(CALIBRATE_DELAY_MS, prv_calibrate_cb, data);
+  settings_menu_mark_dirty(SettingsMenuItemVibrations);
+}
 #endif // CONFIG_HAPTICS
 
 static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
@@ -374,6 +441,10 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
       prv_intensity_menu_push(prv_row_title(row));
       return;
     }
+    case VibeSettingsRow_Recalibrate: {
+      prv_calibrate_start((SettingsVibePatternsData *)context);
+      return;
+    }
 #endif
     default:
       pbl_panic();
@@ -385,6 +456,11 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
 }
 
 static uint16_t prv_num_rows_cb(SettingsCallbacks *context) {
+#ifdef CONFIG_HAPTICS
+  if ((pbl_haptics_get_props(HAPTICS)->caps & PBL_HAPTICS_CAP_CALIBRATE) == 0U) {
+    return VibeSettingsRow_Recalibrate;
+  }
+#endif
   return VibeSettingsRow_Count;
 }
 
