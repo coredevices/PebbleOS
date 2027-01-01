@@ -809,6 +809,13 @@ static int prv_calibrate(const struct pbl_haptics *haptics, uint8_t *data, size_
     step = (step % 10 <= -5) ? (step / 10 - 1) : (step / 10);
   }
 
+  // The edges of the tolerance may need more than the field holds
+  step = PBL_CLAMP(step, -32, 31);
+  if (step == -31) {
+    // prv_set_calibration() takes a stored -31 for an overflow
+    step = -30;
+  }
+
   dev->state->trim_lra = PBL_FIELD_GET(AW862XX_TRIMCFG3_TRIM_LRA_MASK, (uint8_t)step);
 
   dev->state->trim_valid = true;
