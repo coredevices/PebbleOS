@@ -21,6 +21,10 @@
 // a reception, most of which its handler needs, so nothing is left for an idle hook to undo.
 #define HFXO_WAKE_LATENCY_US 10U
 
+// How many times to read the status while LFCLK stops, some milliseconds in all. There is no system
+// clock yet to measure a timeout with.
+#define LFCLK_STOP_READS 50000U
+
 static struct pbl_idle_latency_request s_hfxo_latency;
 
 static const struct pbl_clk_nrf52 *prv_clock(const struct pbl_clk_controller *ctrl) {
@@ -45,6 +49,26 @@ static void prv_start(const struct pbl_clk_nrf52 *clock, uint32_t task, uint32_t
   prv_putreg(clock, event, 0U);
 }
 
+static bool prv_lfclk_is_running(const struct pbl_clk_nrf52 *clock) {
+  return (prv_getreg(clock, NRF52_CLOCK_LFCLKSTAT_OFFSET) & CLOCK_LFCLKSTAT_STATE) != 0U;
+}
+
+static int prv_disable(const struct pbl_clk_controller *ctrl, uint32_t id) {
+  const struct pbl_clk_nrf52 *clock = prv_clock(ctrl);
+
+  switch (id) {
+    case NRF52_CLK_HFCLK:
+      prv_putreg(clock, NRF52_CLOCK_TASKS_HFCLKSTOP_OFFSET, 1U);
+      pbl_idle_latency_request_remove(&s_hfxo_latency);
+      return 0;
+    case NRF52_CLK_LFCLK:
+      prv_putreg(clock, NRF52_CLOCK_TASKS_LFCLKSTOP_OFFSET, 1U);
+      return 0;
+    default:
+      return -EINVAL;
+  }
+}
+
 static int prv_enable(const struct pbl_clk_controller *ctrl, uint32_t id) {
   const struct pbl_clk_nrf52 *clock = prv_clock(ctrl);
 
@@ -60,26 +84,16 @@ static int prv_enable(const struct pbl_clk_controller *ctrl, uint32_t id) {
     case NRF52_CLK_LFCLK:
       if ((prv_getreg(clock, NRF52_CLOCK_LFCLKSTAT_OFFSET) & LFCLKSTAT_MASK) !=
           LFCLKSTAT_XTAL_RUNNING) {
+        if (prv_lfclk_is_running(clock)) {
+          (void)prv_disable(ctrl, id);
+          for (uint32_t i = 0U; i < LFCLK_STOP_READS && prv_lfclk_is_running(clock); i++)
+            ;
+        }
+
         prv_putreg(clock, NRF52_CLOCK_LFCLKSRC_OFFSET, CLOCK_LFCLKSRC_SRC_XTAL);
         prv_start(clock, NRF52_CLOCK_TASKS_LFCLKSTART_OFFSET,
                   NRF52_CLOCK_EVENTS_LFCLKSTARTED_OFFSET);
       }
-      return 0;
-    default:
-      return -EINVAL;
-  }
-}
-
-static int prv_disable(const struct pbl_clk_controller *ctrl, uint32_t id) {
-  const struct pbl_clk_nrf52 *clock = prv_clock(ctrl);
-
-  switch (id) {
-    case NRF52_CLK_HFCLK:
-      prv_putreg(clock, NRF52_CLOCK_TASKS_HFCLKSTOP_OFFSET, 1U);
-      pbl_idle_latency_request_remove(&s_hfxo_latency);
-      return 0;
-    case NRF52_CLK_LFCLK:
-      prv_putreg(clock, NRF52_CLOCK_TASKS_LFCLKSTOP_OFFSET, 1U);
       return 0;
     default:
       return -EINVAL;
