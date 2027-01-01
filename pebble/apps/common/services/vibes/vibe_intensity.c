@@ -12,7 +12,7 @@ uint8_t get_strength_for_intensity(VibeIntensity intensity) {
     case VibeIntensityLow:
       return 40;
     case VibeIntensityMedium:
-      return 60;
+      return CONFIG_SERVICE_VIBES_MEDIUM_PERCENT;
     case VibeIntensityHigh:
       return 100;
     default:
