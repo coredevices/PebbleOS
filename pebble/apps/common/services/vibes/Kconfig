@@ -8,6 +8,14 @@ config SERVICE_VIBES
 
 if SERVICE_VIBES
 
+config SERVICE_VIBES_MEDIUM_PERCENT
+    int "Medium intensity (%)"
+    default 60
+    range 41 99
+    help
+      Strength of the Medium vibration intensity as a percentage of the
+      strongest one. Low is 40 and High is 100.
+
 module = SERVICE_VIBES
 module-str = Vibes
 source "subsys/logging/Kconfig.template.log_level"

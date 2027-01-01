@@ -19,6 +19,12 @@ PBL_TEST_TEARDOWN(vibe_intensity) {
 // Tests
 /////////
 
+PBL_TEST(vibe_intensity, strength_for_intensity) {
+  pbl_test_assert_eq(get_strength_for_intensity(VibeIntensityLow), 40);
+  pbl_test_assert_eq(get_strength_for_intensity(VibeIntensityMedium), 67);
+  pbl_test_assert_eq(get_strength_for_intensity(VibeIntensityHigh), 100);
+}
+
 PBL_TEST(vibe_intensity, get_string_for_intensity) {
   // A bogus intensity returns NULL
   pbl_test_assert_ptr_eq(vibe_intensity_get_string_for_intensity(VibeIntensityNum), nullptr);
