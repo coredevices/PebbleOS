@@ -8,3 +8,8 @@
 #include "flash-32m.dtsi"
 	};
 };
+
+/* High drives the dvt2 LRA above its rated 1.2 V, which factory and recovery firmware keep to */
+&haptics {
+	awinic,lra-rated-microvolt = <1800000>;
+};
