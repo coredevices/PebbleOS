@@ -19,6 +19,7 @@
 #define PREF_KEY_NOTIF_TEXT_SIZE      "notifTextSize"
 #define PREF_KEY_TEXT_STYLE           "textStyle"
 #define PREF_KEY_NOTIF_WINDOW_TIMEOUT "notifWindowTimeout"
+#define PREF_KEY_DND_AUTO_DISMISS     "dndAutoDismiss"
 
 static const char *s_published_key;
 static int s_dnd_updates;
@@ -219,4 +220,40 @@ PBL_TEST(alerts_preferences, synced_dnd_state_notifies_scheduler) {
   pbl_test_assert(alerts_preferences_dnd_is_manually_enabled());
   pbl_test_assert_eq(s_dnd_updates, 1);
   pbl_test_assert_str_eq(s_published_key, "dndManuallyEnabled");
+}
+
+static bool prv_dnd_auto_dismiss_stored(bool *value) {
+  struct pbl_settings_file file = {};
+  pbl_test_assert_eq(pbl_settings_open(&file, NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN), 0);
+  const bool found =
+      pbl_settings_get(&file, PREF_KEY_DND_AUTO_DISMISS, strlen(PREF_KEY_DND_AUTO_DISMISS), value,
+                       sizeof(*value)) == 0;
+  pbl_settings_close(&file);
+  return found;
+}
+
+PBL_TEST(alerts_preferences, dnd_auto_dismiss_defaults_on) {
+  alerts_preferences_init();
+  pbl_test_assert(alerts_preferences_dnd_get_auto_dismiss());
+  bool stored = false;
+  pbl_test_assert(prv_dnd_auto_dismiss_stored(&stored));
+  pbl_test_assert(stored);
+}
+
+PBL_TEST(alerts_preferences, dnd_auto_dismiss_keeps_explicit_off) {
+  const bool off = false;
+  prv_set(NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN, PREF_KEY_DND_AUTO_DISMISS,
+          strlen(PREF_KEY_DND_AUTO_DISMISS), &off, sizeof(off));
+  alerts_preferences_init();
+  pbl_test_assert(!alerts_preferences_dnd_get_auto_dismiss());
+
+  // Legacy phone-pushed records carry the NUL terminator in the key.
+  alerts_preferences_dnd_set_auto_dismiss(true);
+  pbl_fs_format("/");
+  prv_set(NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN, PREF_KEY_DND_AUTO_DISMISS,
+          sizeof(PREF_KEY_DND_AUTO_DISMISS), &off, sizeof(off));
+  alerts_preferences_init();
+  pbl_test_assert(!alerts_preferences_dnd_get_auto_dismiss());
+  bool stored = true;
+  pbl_test_assert(!prv_dnd_auto_dismiss_stored(&stored));
 }
