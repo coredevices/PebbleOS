@@ -110,6 +110,7 @@ PBL_LOG_MODULE_DEFINE(driver_haptics_aw86225, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 #define AW862XX_VBAT_DET_TIME          (3) /* ms */
 #define AW862XX_STOP_STANDBY_RETRIES   (40)
 #define AW862XX_STOP_STANDBY_POLL_MS   (2)
+#define AW862XX_F0_DET_READINGS        (15)
 #define AW862XX_F0_DET_STANDBY_RETRIES (200)
 #define AW862XX_F0_DET_STANDBY_POLL_MS (10)
 
@@ -574,6 +575,33 @@ static int prv_detect_f0(const struct pbl_haptics_aw86225 *dev, int *f0) {
   return ret_restore;
 }
 
+//! Single readings are several Hz apart, take the median.
+static int prv_detect_median_f0(const struct pbl_haptics_aw86225 *dev, int *f0) {
+  int sorted[AW862XX_F0_DET_READINGS];
+
+  for (size_t n = 0; n < PBL_ARRAY_SIZE(sorted); n++) {
+    size_t i = n;
+    int reading = 0;
+    int ret;
+
+    ret = prv_detect_f0(dev, &reading);
+    if (ret != 0) {
+      return ret;
+    }
+
+    for (; i > 0U && sorted[i - 1U] > reading; i--) {
+      sorted[i] = sorted[i - 1U];
+    }
+    sorted[i] = reading;
+  }
+
+  *f0 = sorted[PBL_ARRAY_SIZE(sorted) / 2U];
+  PBL_LOG_DBG("F0 readings %d to %d Hz, median %d Hz", sorted[0],
+              sorted[PBL_ARRAY_SIZE(sorted) - 1U], *f0);
+
+  return 0;
+}
+
 //! TRIM_LRA is a 6-bit two's complement step count shifting the clock by
 //! AW862XX_F0_CALI_LSB_PERMYRIAD per step; reject stored values outside the
 //! LRA's F0 tolerance so a bad calibration cannot detune the drive.
@@ -788,7 +816,7 @@ static int prv_calibrate(const struct pbl_haptics *haptics, uint8_t *data, size_
     return ret;
   }
 
-  ret = prv_detect_f0(dev, &f0);
+  ret = prv_detect_median_f0(dev, &f0);
   if (ret != 0) {
     PBL_LOG_ERR("F0 detection failed (%d)", ret);
     return ret;
