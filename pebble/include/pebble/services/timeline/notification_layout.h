@@ -279,6 +279,9 @@ StatusBarLayerMode notification_layout_get_status_bar_mode(void);
  */
 bool notification_layout_verify(bool existing_attributes[]);
 
+//! @return true if the banner is a darkened default one, so its icon has to be inverted to match
+bool notification_layout_uses_dark_default_colors(const LayoutLayer *layout);
+
 /**
  * @brief Get the size of the image band a notification layout reserves.
  *

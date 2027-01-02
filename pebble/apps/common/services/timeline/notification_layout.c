@@ -922,16 +922,18 @@ static void prv_card_init(NotificationLayout *layout, AttributeList *attributes,
 #if NOTIFICATION_LAYOUT_BANNER_TITLE
   kino_layer_set_alignment(&layout->icon_layer, has_banner_title ? GAlignLeft : GAlignCenter);
   // Monochrome banners are black, so the icon is inverted to stay legible
-  kino_layer_set_reel_with_resource_system(&layout->icon_layer, layout->icon_res_info.res_app_num,
-                                           layout->icon_res_info.res_id,
-                                           PBL_IF_BW_ELSE(true, false));
+  kino_layer_set_reel_with_resource_system(
+      &layout->icon_layer, layout->icon_res_info.res_app_num, layout->icon_res_info.res_id,
+      PBL_IF_BW_ELSE(true, false) || notification_layout_uses_dark_default_colors(&layout->layout));
 #elif PBL_BW
   const bool use_alternative_design = alerts_preferences_get_notification_alternative_design();
-  kino_layer_set_reel_with_resource_system(&layout->icon_layer, layout->icon_res_info.res_app_num,
-                                           layout->icon_res_info.res_id, use_alternative_design);
+  kino_layer_set_reel_with_resource_system(
+      &layout->icon_layer, layout->icon_res_info.res_app_num, layout->icon_res_info.res_id,
+      use_alternative_design || notification_layout_uses_dark_default_colors(&layout->layout));
 #else
-  kino_layer_set_reel_with_resource_system(&layout->icon_layer, layout->icon_res_info.res_app_num,
-                                           layout->icon_res_info.res_id, false);
+  kino_layer_set_reel_with_resource_system(
+      &layout->icon_layer, layout->icon_res_info.res_app_num, layout->icon_res_info.res_id,
+      notification_layout_uses_dark_default_colors(&layout->layout));
 #endif
   layer_add_child(&layout->layout.layer, kino_layer_get_layer(&layout->icon_layer));
 }
@@ -1527,6 +1529,11 @@ bool notification_layout_verify(bool existing_attributes[]) {
   return existing_attributes[AttributeIdTitle];
 }
 
+bool notification_layout_uses_dark_default_colors(const LayoutLayer *layout) {
+  // Only black-and-white banners are white. Color ones keep their own color in dark mode
+  return PBL_IF_BW_ELSE(system_theme_is_dark_mode(), false);
+}
+
 static void prv_layout_init_colors(NotificationLayout *notification_layout) {
   LayoutColors *colors = &notification_layout->colors;
 
@@ -1572,6 +1579,11 @@ static void prv_layout_init_colors(NotificationLayout *notification_layout) {
   colors->primary_color =
       (GColor)attribute_get_uint8(layout->attributes, AttributeIdPrimaryColor, GColorBlack.argb);
 #endif
+
+  if (notification_layout_uses_dark_default_colors(&notification_layout->layout)) {
+    colors->primary_color = GColorWhite;
+    colors->bg_color = GColorBlack;
+  }
 }
 
 static const LayoutColors *prv_layout_get_colors(const LayoutLayer *layout_ref) {

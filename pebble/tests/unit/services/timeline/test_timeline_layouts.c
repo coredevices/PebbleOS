@@ -117,6 +117,7 @@ PBL_TEST_SETUP(timeline_layouts) {
 }
 
 PBL_TEST_TEARDOWN(timeline_layouts) {
+  system_theme_set_dark_mode(false);
   free(fb);
   system_theme_set_content_size(PreferredContentSizeDefault);
 }
@@ -466,4 +467,15 @@ PBL_TEST(timeline_layouts, content_sizes_sports_pregame) {
 PBL_TEST(timeline_layouts, content_sizes_sports_ingame) {
   const GameState state = GameStateInGame;
   prv_check_pages_for_each_size(prv_render_sports_page, &state, 2, TEST_PBI_FILE);
+}
+
+// Dark mode
+//////////////////////
+
+PBL_TEST(timeline_layouts, dark_default_colors) {
+  system_theme_set_dark_mode(true);
+  prv_render_config_page(&s_generic_config, 1);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(generic)));
+  prv_render_config_page(&s_weather_config, 1);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(weather)));
 }

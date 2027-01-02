@@ -16,6 +16,7 @@
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/sports_layout.h>
 #include <pebble/services/timeline/timeline_layout.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/ui/ui.h>
 
 static_assert(AttributeIdRankAway + 1 == AttributeIdRankHome,
@@ -116,7 +117,10 @@ static void prv_game_line_node_callback(GContext *ctx, const GRect *box,
   const int16_t min_y = box->origin.y + offset_top;
   const int16_t max_y = box->origin.y + box->size.h + offset_bottom;
   const int16_t offset_x = box->origin.x + box->size.w / 2;
-  graphics_context_set_stroke_color(ctx, GColorBlack);
+  graphics_context_set_stroke_color(
+      ctx, PBL_IF_BW_ELSE(system_theme_is_dark_mode() ? layout->timeline_layout.colors.primary_color
+                                                      : GColorBlack,
+                          GColorBlack));
   graphics_draw_line(ctx, GPoint(offset_x, min_y), GPoint(offset_x, max_y));
   *size_out = GSizeZero;
 }
