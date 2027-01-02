@@ -1220,3 +1220,45 @@ pebble_unit_test(test_bluetooth_pairing_window
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
   TEST_IMAGES
 )
+
+pebble_unit_test(test_compositor_slide_dark_transition
+  MODULES resources graphics_bitdepth gdraw text_render png timeline_item time text_layer
+  SOURCES
+    pebble/subsys/graphics/draw/gtransform.c
+    pebble/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/ui/layer.c
+    subsys/logging/hexdump.c
+    pebble/tests/unit/support/fakes/fake_animation.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_graphics_context.c
+    pebble/tests/unit/support/fakes/fake_property_animation.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
+    pebble/subsys/graphics/animation/gdraw_command_transforms.c
+    pebble/subsys/graphics/draw/gpath_builder.c
+    pebble/subsys/graphics/animation/interpolate.c
+    pebble/subsys/graphics/ui/action_bar_layer.c
+    pebble/apps/common/applib/ui/ui_metrics.c
+    pebble/apps/common/ui/kino/layer.c
+    pebble/apps/common/ui/kino/player.c
+    pebble/apps/common/ui/kino/reel/scale_segmented.c
+    pebble/apps/common/ui/kino/reel/transform.c
+    pebble/apps/common/ui/kino/reel/unfold.c
+    pebble/apps/common/ui/kino/reel_custom.c
+    pebble/subsys/graphics/ui/window.c
+    pebble/apps/normal/system/timeline/peek_layer.c
+    pebble/apps/common/services/timeline/timeline_resources.c
+    pebble/apps/common/shell/system_theme.c
+    pebble/apps/common/shell/system_theme_style.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
+    pebble/apps/common/applib/pbl_std/strftime.c
+    pebble/apps/common/applib/pbl_std/timelocal.c
+    pebble/subsys/graphics/ui/status_bar_layer.c
+    pebble/apps/common/services/compositor/compositor_transitions.c
+    pebble/apps/common/services/compositor/default/compositor_slide_transitions.c
+  PLATFORMS emery flint
+  DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
+  TEST_IMAGES
+)

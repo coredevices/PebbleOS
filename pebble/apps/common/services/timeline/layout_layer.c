@@ -14,6 +14,7 @@
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/sports_layout.h>
 #include <pebble/services/timeline/weather_layout.h>
+#include <pebble/shell/system_theme.h>
 
 static const LayoutLayerConstructor s_layout_constructors[NumLayoutIds] = {
   [LayoutIdGeneric] = generic_layout_create,
@@ -44,6 +45,12 @@ static const LayoutColors s_default_colors = {
 };
 
 #if !PBL_COLOR
+static const LayoutColors s_dark_colors = {
+  .primary_color = {.argb = GColorWhiteARGB8},
+  .secondary_color = {.argb = GColorWhiteARGB8},
+  .bg_color = {.argb = GColorBlackARGB8},
+};
+
 static const LayoutColors s_default_notification_colors_alternative = {
   .primary_color = {.argb = GColorWhiteARGB8},
   .secondary_color = {.argb = GColorBlackARGB8},
@@ -88,6 +95,10 @@ const LayoutColors *layout_get_colors(const LayoutLayer *layout) {
 #if PBL_COLOR
   if (layout->impl->color_getter) {
     return layout->impl->color_getter(layout);
+  }
+#else
+  if (layout->impl->follows_dark_mode && system_theme_is_dark_mode()) {
+    return &s_dark_colors;
   }
 #endif
   return &s_default_colors;

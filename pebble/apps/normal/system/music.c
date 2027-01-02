@@ -382,6 +382,9 @@ static bool prv_use_media_layout(MusicAppData *data) {
 
 static void prv_set_action_bar_state(MusicAppData *data, enum ActionBarState state);
 
+#if PBL_COLOR
+static void prv_theme_artwork(GBitmap *bitmap);
+#endif
 static void prv_trigger_cassette_icon_switch(GBitmap *bitmap, bool animated);
 static void prv_update_cassette_icon(MusicAppData *data, bool animated);
 
@@ -929,6 +932,7 @@ static MusicNoMusicWindow *prv_create_no_music_window(void) {
   window_init(&window->window, WINDOW_NAME("NoMusicWindow"));
 #if PBL_COLOR
   window_set_background_color_follows_theme(&window->window, true /* dimmed */);
+  window_set_background_black_when_dark(&window->window);
 #else
   window_set_background_color(&window->window, GColorWhite);
 #endif
@@ -938,6 +942,9 @@ static MusicNoMusicWindow *prv_create_no_music_window(void) {
   const MusicAppSizeConfig *config = prv_config();
 
   gbitmap_init_with_resource(&window->bitmap, RESOURCE_ID_MUSIC_IMAGE_NO_MUSIC);
+#if PBL_COLOR
+  prv_theme_artwork(&window->bitmap);
+#endif
   const GSize NO_MUSIC_IMAGE_SIZE = window->bitmap.bounds.size;
   const GRect NO_MUSIC_IMAGE_RECT = GRect(config->no_music_img_pos.x, config->no_music_img_pos.y,
                                           NO_MUSIC_IMAGE_SIZE.w, NO_MUSIC_IMAGE_SIZE.h);
@@ -1179,6 +1186,33 @@ static GRect prv_art_artist_rect(void) {
 #endif
 }
 
+#if PBL_COLOR
+// A black outline vanishes into the dark mode background, so lightness flips and hue stays: black
+// and white swap, full colours hold, and the anti-aliased shades between follow their outline.
+// Black-and-white screens are inverted as a whole instead.
+static void prv_theme_artwork(GBitmap *bitmap) {
+  const GBitmapFormat format = gbitmap_get_format(bitmap);
+  if (!system_theme_is_dark_mode() ||
+      (format != GBitmapFormat1BitPalette && format != GBitmapFormat2BitPalette &&
+       format != GBitmapFormat4BitPalette)) {
+    return;
+  }
+  for (unsigned int i = 0; i < (1U << gbitmap_get_bits_per_pixel(format)); i++) {
+    GColor *const color = &bitmap->palette[i];
+    const int shift = 3 - PBL_MAX(color->r, PBL_MAX(color->g, color->b)) -
+                      PBL_MIN(color->r, PBL_MIN(color->g, color->b));
+    color->r += shift;
+    color->g += shift;
+    color->b += shift;
+  }
+}
+
+// A black track would vanish into the dark mode background
+static GColor prv_progress_track_color(void) {
+  return system_theme_is_dark_mode() ? GColorDarkGray : GColorBlack;
+}
+#endif
+
 // Draw text with a 1px black outline (8 offset copies) then white on top, so it pops over the art.
 static void prv_draw_outlined_text(GContext *ctx, const char *text, GFont font, GRect box,
                                    GTextOverflowMode overflow, GTextAlignment align) {
@@ -1267,7 +1301,7 @@ static void prv_round_clock_update_proc(Layer *layer, GContext *ctx) {
     prv_draw_outlined_text(ctx, time, font, layer->bounds, GTextOverflowModeTrailingEllipsis,
                            GTextAlignmentCenter);
   } else {
-    graphics_context_set_text_color(ctx, GColorBlack);
+    graphics_context_set_text_color(ctx, system_theme_get_fg_color());
     graphics_draw_text(ctx, time, font, layer->bounds, GTextOverflowModeTrailingEllipsis,
                        GTextAlignmentCenter, nullptr);
   }
@@ -1311,7 +1345,7 @@ static void prv_draw_round_progress(GContext *ctx, const GRect *bounds) {
       !music_is_progress_reporting_supported()) {
     return;
   }
-  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_context_set_fill_color(ctx, prv_progress_track_color());
   prv_fill_bezel_arc(ctx, bounds, ART_ROUND_ARC_START_DEG, ART_ROUND_ARC_END_DEG);
   if (data->track_length > 0) {
     const int32_t sweep = ART_ROUND_ARC_END_DEG - ART_ROUND_ARC_START_DEG;
@@ -1330,7 +1364,7 @@ static void prv_draw_round_progress(GContext *ctx, const GRect *bounds) {
     if (data->has_album_art) {
       prv_draw_outlined_text(ctx, times, font, box, GTextOverflowModeFill, GTextAlignmentCenter);
     } else {
-      graphics_context_set_text_color(ctx, GColorBlack);
+      graphics_context_set_text_color(ctx, system_theme_get_fg_color());
       graphics_draw_text(ctx, times, font, box, GTextOverflowModeFill, GTextAlignmentCenter,
                          nullptr);
     }
@@ -1617,6 +1651,7 @@ static void prv_init_ui(Window *window) {
 
 #if PBL_COLOR
   window_set_background_color_follows_theme(window, true /* dimmed */);
+  window_set_background_black_when_dark(window);
 #else
   window_set_background_color(window, GColorWhite);
 #endif
@@ -1704,7 +1739,7 @@ static void prv_init_ui(Window *window) {
 
   progress_layer_init(&data->track_pos_bar, &track_rect);
   progress_layer_set_background_color(&data->track_pos_bar,
-                                      PBL_IF_COLOR_ELSE(GColorBlack, GColorWhite));
+                                      PBL_IF_COLOR_ELSE(prv_progress_track_color(), GColorWhite));
   progress_layer_set_foreground_color(&data->track_pos_bar,
                                       PBL_IF_COLOR_ELSE(GColorRed, GColorBlack));
   progress_layer_set_corner_radius(&data->track_pos_bar, config->track_corner_radius);
@@ -1734,7 +1769,8 @@ static void prv_init_ui(Window *window) {
 
   // The action bar is already black, so it stays outside the inverted area
   inverter_layer_init_bw_dark_mode(&data->dark_mode_inverter,
-                                   &GRect(0, 0, WINDOW_SIZE.w - ACTION_BAR_WIDTH, WINDOW_SIZE.h));
+                                   &GRect(PBL_IF_RECT_ELSE(prv_content_origin_x(), 0), 0,
+                                          WINDOW_SIZE.w - ACTION_BAR_WIDTH, WINDOW_SIZE.h));
   layer_add_child(&data->window.layer, &data->dark_mode_inverter.layer);
 
   music_get_pos(&data->track_pos, &data->track_length);
@@ -1851,6 +1887,12 @@ static void prv_handle_init(void) {
   gbitmap_init_with_resource(&data->image_pause, RESOURCE_ID_MUSIC_LARGE_PAUSED);
   gbitmap_init_with_resource(&data->image_volume_up, RESOURCE_ID_MUSIC_LARGE_VOLUME_UP);
   gbitmap_init_with_resource(&data->image_volume_down, RESOURCE_ID_MUSIC_LARGE_VOLUME_DOWN);
+#if PBL_COLOR
+  prv_theme_artwork(&data->image_cassette);
+  prv_theme_artwork(&data->image_pause);
+  prv_theme_artwork(&data->image_volume_up);
+  prv_theme_artwork(&data->image_volume_down);
+#endif
 
   pbl_wire_subscribe(&data->music_subscriber);
   prv_push_window(data);

@@ -663,9 +663,12 @@ PBL_T_STATIC void prv_start_peek(NotificationWindowData *data, bool is_first_not
   peek_layer_set_icon_with_invert(data->peek_layer, &data->peek_icon_info, true /* invert */);
 #elif PBL_BW
   const bool use_alternative_design = alerts_preferences_get_notification_alternative_design();
-  peek_layer_set_icon_with_invert(data->peek_layer, &data->peek_icon_info, use_alternative_design);
+  peek_layer_set_icon_with_invert(
+      data->peek_layer, &data->peek_icon_info,
+      use_alternative_design || notification_layout_uses_dark_default_colors(layout));
 #else
-  peek_layer_set_icon(data->peek_layer, &data->peek_icon_info);
+  peek_layer_set_icon_with_invert(data->peek_layer, &data->peek_icon_info,
+                                  notification_layout_uses_dark_default_colors(layout));
 #endif
   peek_layer_set_background_color(data->peek_layer, colors->bg_color);
 

@@ -666,6 +666,18 @@ PBL_TEST(notification_window, dark_banner) {
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
+PBL_TEST(notification_window, dark_mode_default_banner) {
+  system_theme_set_dark_mode(true);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GENERIC,
+    .title = "Henry Levak",
+    .body = "A banner with no color of its own",
+  };
+  prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+  system_theme_set_dark_mode(false);
+}
+
 PBL_TEST(notification_window, scroll_to_next_peek) {
   s_test_data = (NotificationWindowTestData){
     .icon_id = TIMELINE_RESOURCE_NOTIFICATION_FLAG,

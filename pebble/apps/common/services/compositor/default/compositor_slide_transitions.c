@@ -14,6 +14,7 @@
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_slide_transitions.h>
+#include <pebble/shell/system_theme.h>
 
 typedef struct {
   int16_t offset_y;
@@ -106,7 +107,7 @@ static void prv_slide_transition_animation_update(GContext *ctx, Animation *anim
   }
   if (s_data.timeline_is_destination) {
     if (!s_data.timeline_is_empty) {
-      graphics_context_set_fill_color(ctx, GColorWhite);
+      graphics_context_set_fill_color(ctx, system_theme_get_bg_color());
       const int content_width = PBL_DISPLAY_WIDTH - TIMELINE_PEEK_ICON_BOX_WIDTH;
       const bool sidebar_on_right = action_bar_layer_is_on_right();
       const int content_x = sidebar_on_right ? 0 : TIMELINE_PEEK_ICON_BOX_WIDTH;

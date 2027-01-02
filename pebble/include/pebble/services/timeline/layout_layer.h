@@ -186,6 +186,9 @@ typedef struct {
 #if PBL_COLOR
   /** Colors getter, may be NULL for the default colors. */
   LayoutLayerColorsGetter color_getter;
+#else
+  /** Whether the default colors are inverted in dark mode. */
+  bool follows_dark_mode;
 #endif
   /** Context getter, may be NULL. */
   LayoutLayerContextGetter context_getter;
